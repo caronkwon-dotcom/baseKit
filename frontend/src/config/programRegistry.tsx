@@ -1,6 +1,9 @@
 
 
 import CodeManagePage from '../pages/CodeManagePage';
+import LayoutReadOnlyPage from '../features/devGuide/layouts/LayoutReadOnlyPage';
+import LayoutEditablePage from '../features/devGuide/layouts/LayoutEditablePage';
+import ManualManagePage from '../features/manuals/ManualManagePage';
 import HomePage from '../pages/HomePage';
 import ProgramManagePage from '../pages/ProgramManagePage';
 import MenuManagePage from '../pages/MenuManagePage';
@@ -20,6 +23,9 @@ import type { ProgramComponentMap } from '../types/adminShell';
 
 /** BaseKit Core PROGRAM_KEY와 실제 React 화면 구현의 연결이다. */
 const coreProgramComponents: ProgramComponentMap = {
+  MANUAL_MGMT: () => <ManualManagePage />,
+  DEV_LAYOUT_READ: () => <LayoutReadOnlyPage />,
+  DEV_LAYOUT_EDIT: () => <LayoutEditablePage />,
   HOME: () => <HomePage />,
   USER_MGMT: () => <UserManagePage />,
   COMMON_CODE_MGMT: () => <CodeManagePage />,

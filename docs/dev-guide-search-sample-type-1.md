@@ -1,5 +1,7 @@
 # 개발자가이드 - 기본 검색 페이지 샘플 Type 1
 
+검색 단수 미리보기는 이 샘플을 유지한다. 공통코드관리 UI 기준의 단일 조회/편집 Grid 작성은 [레이아웃 샘플 작성 가이드](dev-guide-layout-samples.md)를 참고한다.
+
 ## 1. 문서 목적
 
 이 문서는 `devGuide/searchSampleType1` 화면을 기준으로 BaseKit의 기본 검색 페이지 작성 패턴을 정리한다.

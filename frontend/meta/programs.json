@@ -117,7 +117,7 @@
     "routePath": "/dev-guide/documents",
     "dataScope": "USER",
     "modifyScope": "NONE",
-    "actionCodes": ["SEARCH"],
+    "actionCodes": ["SEARCH", "MANUAL_VIEW"],
     "useYn": "Y"
   },
   {
@@ -150,7 +150,40 @@
     "routePath": "/dev-guide/llm-file-test",
     "dataScope": "USER",
     "modifyScope": "NONE",
-    "actionCodes": ["SEARCH"],
+    "actionCodes": ["SEARCH", "MANUAL_VIEW"],
+    "useYn": "Y"
+  },
+  {
+    "programKey": "DEV_LAYOUT_READ",
+    "programName": "일반조회형",
+    "componentName": "LayoutReadOnlyPage",
+    "screenType": "GRID_DETAIL",
+    "routePath": "/dev-guide/layouts/read",
+    "dataScope": "USER",
+    "modifyScope": "NONE",
+    "actionCodes": ["SEARCH", "RESET", "MANUAL_VIEW"],
+    "useYn": "Y"
+  },
+  {
+    "programKey": "DEV_LAYOUT_EDIT",
+    "programName": "그리드편집형",
+    "componentName": "LayoutEditablePage",
+    "screenType": "GRID_DETAIL",
+    "routePath": "/dev-guide/layouts/edit",
+    "dataScope": "USER",
+    "modifyScope": "ROLE",
+    "actionCodes": ["SEARCH", "RESET", "ADD_ROW", "REMOVE_ROW", "REVERT_CHANGES", "SAVE", "MANUAL_VIEW"],
+    "useYn": "Y"
+  },
+  {
+    "programKey": "MANUAL_MGMT",
+    "programName": "매뉴얼관리",
+    "componentName": "ManualManagePage",
+    "screenType": "GRID_DETAIL",
+    "routePath": "/system/manuals",
+    "dataScope": "COMPANY",
+    "modifyScope": "ROLE",
+    "actionCodes": ["SEARCH", "RESET", "MANUAL_VIEW", "MANUAL_EDIT"],
     "useYn": "Y"
   }
 ]

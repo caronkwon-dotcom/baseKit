@@ -26,7 +26,13 @@ function harness(path, loadSettings) {
 }
 
 function renderedProgram(page) {
- return page.props.children.find(child=>child?.props?.className==='standalone-shell__content').props.children;
+ // Providers may wrap the workspace without changing immediate program rendering.
+ const find = node => {
+  if (!node || typeof node !== 'object') return undefined;
+  if (node.screen) return node;
+  return [node.props?.children].flat(Infinity).map(find).find(Boolean);
+ };
+ return find(page);
 }
 
 test('registered Window renders immediately while settings are pending and after server failure',async()=>{
