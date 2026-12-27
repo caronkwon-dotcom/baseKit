@@ -1,5 +1,13 @@
 # BaseKit 현재 상태와 WBS
 
+## Tree Grid 입력 겹침·사용 스위치 정렬 보정 (2026-12-27, 로컬)
+
+- 후속 화면 확인: 실제 Edge 검수 URL은 localhost:5173/baseKit/#/system/menus이며 dev-pm 작업 폴더 CSS에는 입력 높이/중복 프레임/스위치 중앙 정렬 보정이 없었다. 직전 로컬 수정과 검수 화면 반영을 구분한다. 메뉴유형·정렬순서 등 일반 입력/선택/스위치 열은 basekit-editable-cell 자체를 부여하지 않도록 보강하고, 앞서 승인한 메뉴 UI의 ai-common → dev-pm 반영 범위로 게시한다. 현재 CDP 연결 실패로 수정 후 화면 측정은 미완료이며 PM은 최신 dev-pm을 받아 새로고침해야 한다.
+- 사용자 후속 검수: 입력 자체의 border와 공통 편집 셀 ::after border가 겹치고, 입력이 AG Grid 행의 line-height를 상속하며 사용 여부 wrapper가 높이를 채우지 않는 문제를 확인했다. 기존 브라우저에서 입력 높이 약 34.6px(행 32px), 스위치 중앙 오차 -6.8px를 측정했다.
+- TreeDataGrid.tsx에서 toggle 열에 공통 basekit-grid-switch-cell 정렬 클래스를 부여했다. treeDataGrid.css에서 입력/선택기 높이 24px·line-height 18px, 셀/렌더러 수직 중앙 정렬, 스위치 wrapper 높이 100%를 적용했다. 입력/스위치를 포함한 편집 셀의 중복 ::after만 충분한 CSS 우선순위로 제거하고 다른 Grid의 공통 스타일은 유지한다. dev-guide-menu-tree-grid.md에도 기준을 보완했다.
+- 검증: build/lint/git diff --check 통과, Frontend 243 pass. Backend 171건 중 152 pass·19 skip·실패/오류 0(기존 Byte Buddy agent 선로드). 수정 전 증상은 실제 브라우저에서 측정했으나 브라우저가 이전 CSS를 표시했고 새로고침 후 CDP 시간 초과로 수정 후 시각 검수는 미완료다. 검수용으로 만든 미저장 행은 취소했으며 서버 저장은 하지 않았다.
+- 기준: 로컬 ai-common HEAD f8ae0b8db1e707dbb42a1b0434ff7849d994cf96로 앞선 로컬 정리가 반영된 것을 확인했다. 앞선 UI 변경은 PR #74/원격 dev-pm 93203a65e8244ea806e91c2b1ab2106c8ad31b24에 통합됐으며 이번 입력 보정은 별도 로컬 변경이다. AGENTS.md·개인 workspace는 보존했고 이번 보정의 commit/push/merge는 수행하지 않았다. 다음 검수는 최신 보정본을 실행해 입력 테두리와 높이, 사용 스위치 중앙 정렬을 확인하는 것이다.
+
 ## 메뉴관리 공통 UI·Tree Grid 디자인 정리 (2026-12-27, ai-common 로컬 구현)
 
 - 후속 사용자 승인: 이 변경을 ai-common에 commit/push하고 dev-pm으로 통합하여 PM 환경에서 검수한다. 기존 AGENTS.md·개인 workspace는 제외한다. 로컬 staging은 index.lock 쓰기 거부로 실패해 GitHub 연결 도구로 제품 변경만 원격 커밋/PR을 생성한다. 원격 결과와 SHA는 해당 PR을 기준으로 하며 로컬 HEAD/index 정리는 별도로 확인한다.

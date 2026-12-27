@@ -196,11 +196,15 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
     },
     ...columns.map((column): ColDef<TreeViewRow<T>> => ({
       field: column.field as never, headerName: column.headerName, width: column.width, minWidth: column.width ? undefined : 120,
-      sortable: false, cellClass: (params: CellClassParams<TreeViewRow<T>>) => params.data && isEditable(column, params.data) ? 'basekit-editable-cell tree-grid-editor-cell' : 'tree-grid-editor-cell',
+      sortable: false, cellClass: (params: CellClassParams<TreeViewRow<T>>) => [
+        'tree-grid-editor-cell',
+        params.data && isEditable(column, params.data) && editorFor(column) === 'custom' ? 'basekit-editable-cell' : '',
+        editorFor(column) === 'toggle' ? 'basekit-grid-switch-cell' : '',
+      ].filter(Boolean).join(' '),
       cellRenderer: (params: ICellRendererParams<TreeViewRow<T>>) => params.data ? fieldEditor(column, params.data, params.value) : null,
       cellRendererParams: { suppressMouseEventHandling: () => true },
     })),
-  ], [columns, fieldEditor, fields.nameField, fields.nodeTypeField, isEditable, nameHeader, toggleExpanded]);
+  ], [columns, editorFor, fieldEditor, fields.nameField, fields.nodeTypeField, isEditable, nameHeader, toggleExpanded]);
 
   const selectedRow = trackedRows.find((row) => row.__GRID_ROW_ID === selectedId);
   const selectedTreeId = selectedRow ? nodeKey(selectedRow) : '';
