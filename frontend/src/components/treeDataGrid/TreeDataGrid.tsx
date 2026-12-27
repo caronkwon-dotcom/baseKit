@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { AgGridReact } from 'ag-grid-react';
 import { AllCommunityModule, themeQuartz, type CellClassParams, type ColDef, type GridApi, type ICellRendererParams } from 'ag-grid-community';
 import ActionButton from '../common/ActionButton';
+import SearchPanel from '../common/SearchPanel';
 import { COMMON_ACTIONS } from '../../constants/actionCodes';
 import { MetadataSwitch, RowStateIcon } from '../grid/gridCellComponents';
 import type { GridRowState } from '../grid/gridRowState';
@@ -47,6 +48,11 @@ export interface TreeDataGridChange<T> {
 }
 
 export interface TreeDataGridProps<T extends Record<string, unknown>> {
+  title?: string;
+  nameHeader?: string;
+  /** An owner-provided query replaces the built-in SearchPanel. */
+  searchQuery?: string;
+  showValidationSummary?: boolean;
   initialRows: T[];
   fields: TreeDataGridFields;
   columns: TreeDataGridColumn<T>[];
@@ -77,6 +83,7 @@ const rowValue = <T extends Record<string, unknown>>(row: T) => {
 };
 
 export default function TreeDataGrid<T extends Record<string, unknown>>({
+  title = '트리 목록', nameHeader = 'Name', searchQuery, showValidationSummary = true,
   initialRows, fields, columns, getKey, maxDepth = 3, createRow, canHaveChildren, validateRows: validateExtra,
   onSave, onChange, onRowSelect, saving = false, labels, emptyMessage = 'No rows match this view.',
 }: TreeDataGridProps<T>) {
@@ -89,11 +96,13 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
   const previousInitialRows = useRef(initialRows);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(initialRows.filter((row) => row[fields.nodeTypeField] === 'FOLDER').map(nodeKey)));
   const [query, setQuery] = useState('');
+  const [searchCondition, setSearchCondition] = useState({ keyword: '' });
   const [sortDirection, setSortDirection] = useState<TreeSortDirection>('ASC');
   const baseIssues = useMemo(() => validateTreeRows(trackedRows, fields, (row) => getState(row.__GRID_ROW_ID), maxDepth), [fields, getState, maxDepth, trackedRows]);
   const extraIssues = useMemo(() => validateExtra?.(trackedRows as T[], (row) => getState(String((row as Record<string, unknown>).__GRID_ROW_ID ?? ''))) ?? [], [getState, trackedRows, validateExtra]);
   const issues = useMemo(() => [...baseIssues, ...extraIssues], [baseIssues, extraIssues]);
-  const filter = useMemo(() => filterTreeNodeIds(trackedRows, fields, query), [fields, query, trackedRows]);
+  const effectiveQuery = searchQuery ?? query;
+  const filter = useMemo(() => filterTreeNodeIds(trackedRows, fields, effectiveQuery), [fields, effectiveQuery, trackedRows]);
   const visibleRows = useMemo(() => flattenTreeRows(trackedRows, fields, expandedIds, sortDirection, filter), [expandedIds, fields, filter, sortDirection, trackedRows]);
   const gridRows = useMemo(() => visibleRows.map((view, order) => ({
     ...view.row, __GRID_ROW_ID: view.internalId, __TREE_ID: view.internalId, __TREE_NODE_ID: view.id, __TREE_DEPTH: view.depth,
@@ -163,18 +172,23 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
   }, [editorFor, isEditable, optionsFor, selectRow, setColumnValue]);
 
   const columnDefs = useMemo<ColDef<TreeViewRow<T>>[]>(() => [
+    { colId: '__STATE', headerName: '', width: 30, minWidth: 30, maxWidth: 30, pinned: 'left', lockPinned: true, resizable: false, sortable: false, editable: false, cellClass: 'basekit-row-state-cell', cellRenderer: (params: ICellRendererParams<TreeViewRow<T>>) => {
+      const status = params.data?.__TREE_STATE as GridRowState | undefined;
+      return status && status !== 'NORMAL' ? <RowStateIcon state={status} /> : null;
+    } },
     {
-      field: fields.nameField as never, headerName: 'Name', width: 300, minWidth: 260, maxWidth: 420,
+      field: fields.nameField as never, headerName: nameHeader, width: 320, minWidth: 260, maxWidth: 480,
       pinned: 'left', lockPinned: true, resizable: true, sortable: false,
       cellClass: 'tree-grid-name-column',
       cellRenderer: (params: ICellRendererParams<TreeViewRow<T>>) => {
         const row = params.data;
         if (!row) return params.value;
         const type = String(row[fields.nodeTypeField]);
-        const nameColumn = { field: fields.nameField as keyof T & string, headerName: 'Name', editor: 'text' as const };
-        return <div className="tree-grid-name-cell" style={{ paddingInlineStart: `${(row.__TREE_DEPTH - 1) * 20}px` }}>
-          {row.__TREE_HAS_CHILDREN ? <button type="button" className="tree-grid-expander" aria-label={`${row.__TREE_EXPANDED ? 'Collapse' : 'Expand'} ${String(row[fields.nameField])}`} aria-expanded={row.__TREE_EXPANDED} onClick={(event) => { event.stopPropagation(); toggleExpanded(row.__TREE_NODE_ID); }}>{row.__TREE_EXPANDED ? '▾' : '▸'}</button> : <span className="tree-grid-expander-placeholder" />}
-          <span className={`tree-grid-node-icon ${type.toLowerCase()}`} aria-label={type}>{type === 'FOLDER' ? '▰' : '▧'}</span>
+        const nameColumn = { field: fields.nameField as keyof T & string, headerName: nameHeader, editor: 'text' as const };
+        return <div className="tree-grid-name-cell">
+          <span className="tree-grid-indent" aria-hidden="true">{Array.from({ length: row.__TREE_DEPTH - 1 }, (_, depth) => <span key={depth} />)}</span>
+          {row.__TREE_HAS_CHILDREN ? <button type="button" className={`tree-grid-expander${row.__TREE_EXPANDED ? ' expanded' : ''}`} aria-label={`${row.__TREE_EXPANDED ? '접기' : '펼치기'} ${String(row[fields.nameField])}`} aria-expanded={row.__TREE_EXPANDED} onClick={(event) => { event.stopPropagation(); toggleExpanded(row.__TREE_NODE_ID); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button> : <span className="tree-grid-expander-placeholder" />}
+          <span className={`tree-grid-node-icon ${type === 'FOLDER' ? 'folder' : 'leaf'}`} role="img" aria-label={type === 'FOLDER' ? '폴더' : '화면'}><svg viewBox="0 0 24 24" aria-hidden="true">{type === 'FOLDER' ? <path d={row.__TREE_EXPANDED ? 'M3 8V5h7l2 3h9M3 8h18l-3 12H3z' : 'M3 6h7l2 3h9v11H3z'} /> : <><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h6" /></>}</svg></span>
           {fieldEditor(nameColumn, row, params.value)}
         </div>;
       },
@@ -186,12 +200,7 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
       cellRenderer: (params: ICellRendererParams<TreeViewRow<T>>) => params.data ? fieldEditor(column, params.data, params.value) : null,
       cellRendererParams: { suppressMouseEventHandling: () => true },
     })),
-    { colId: '__STATE', headerName: '변경 상태', width: 94, minWidth: 94, sortable: false, editable: false, valueGetter: (params) => params.data?.__TREE_STATE ?? '', cellRenderer: (params: ICellRendererParams<TreeViewRow<T>>) => {
-      const status = params.data?.__TREE_STATE as GridRowState | undefined;
-      if (!status || status === 'NORMAL') return null;
-      return <span className="tree-grid-state-cell"><RowStateIcon state={status} /><span>{status === 'INSERTED' ? '신규' : status === 'UPDATED' ? '수정' : '삭제'}</span></span>;
-    } },
-  ], [columns, fieldEditor, fields.nameField, fields.nodeTypeField, isEditable, toggleExpanded]);
+  ], [columns, fieldEditor, fields.nameField, fields.nodeTypeField, isEditable, nameHeader, toggleExpanded]);
 
   const selectedRow = trackedRows.find((row) => row.__GRID_ROW_ID === selectedId);
   const selectedTreeId = selectedRow ? nodeKey(selectedRow) : '';
@@ -267,19 +276,26 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
   };
 
   return <section className="tree-data-grid" onKeyDown={onKeyDown} tabIndex={0} aria-label="Tree data grid">
-    <div className="tree-grid-toolbar">
-      <div className="tree-grid-actions">
+    {searchQuery === undefined && <SearchPanel rows={1} fields={[{ key: 'keyword', label: labels?.search ?? '이름 / ID', placeholder: '이름 또는 ID' }]} value={searchCondition} initialValue={{ keyword: '' }} onValueChange={setSearchCondition} onSearch={value => setQuery(value.keyword)} onReset={() => setQuery('')} />}
+    <div className="program-data-grid tree-grid-panel">
+    <div className="grid-toolbar two-row tree-grid-toolbar">
+      <div className="grid-heading-group"><h2 title={title}>{title}</h2><span className="grid-total">총 <strong>{rows.length}</strong>건</span><span className="grid-metric">표시 <strong>{gridRows.length}</strong>건</span>{dirty && <span className="grid-metric danger">변경 <strong>{pending.length}</strong>건</span>}</div>
+      <div className="grid-actions tree-grid-actions" aria-label="트리 목록 기능">
         <ActionButton actionCode={COMMON_ACTIONS.CREATE} label={labels?.new ?? 'New'} disabled={saving} onClick={() => add(null)} />
         <ActionButton actionCode={COMMON_ACTIONS.CREATE} label={labels?.addChild ?? 'Add child'} disabled={!selectedRow || saving} onClick={addChild} />
         <ActionButton actionCode={COMMON_ACTIONS.CREATE} label={labels?.addSibling ?? 'Add sibling'} disabled={saving} onClick={addSibling} />
         <ActionButton actionCode={COMMON_ACTIONS.DELETE} label={labels?.delete ?? 'Delete'} tone="danger" disabled={!selectedRow || saving} onClick={deleteSelected} />
-        <ActionButton actionCode={COMMON_ACTIONS.SAVE} label={saving ? '처리 중…' : labels?.save ?? 'Save'} tone="primary" disabled={!dirty || issues.length > 0 || saving} onClick={() => void save()} />
         <ActionButton actionCode={COMMON_ACTIONS.REVERT_CHANGES} label={labels?.cancel ?? 'Cancel'} disabled={!dirty || saving} onClick={() => { cancel(); onRowSelect?.(null); }} />
+        <ActionButton actionCode={COMMON_ACTIONS.SAVE} label={saving ? '처리 중…' : labels?.save ?? 'Save'} tone="primary" disabled={!dirty || issues.length > 0 || saving} onClick={() => void save()} />
+      </div>
+      <div className="grid-toolbar-options tree-grid-view-options" role="group" aria-label="트리 표시 설정">
+        <span className="tree-grid-hierarchy-hint">최대 {maxDepth}단계</span>
+        <div className="tree-grid-view-actions">
         <button type="button" className="action-button" disabled={saving} onClick={expandAll}>{labels?.expandAll ?? 'Expand all'}</button>
         <button type="button" className="action-button" disabled={saving} onClick={collapseAll}>{labels?.collapseAll ?? 'Collapse all'}</button>
+        <button type="button" className="action-button" disabled={saving} onClick={() => setSortDirection((current) => current === 'ASC' ? 'DESC' : 'ASC')} aria-label={`형제 순서 ${sortDirection === 'ASC' ? '내림차순' : '오름차순'}으로 보기`}>{labels?.sort ?? '형제 순서'} {sortDirection === 'ASC' ? '↑' : '↓'}</button>
+        </div>
       </div>
-      <label className="tree-grid-search">{labels?.search ?? 'Search name or key'} <input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-      <button type="button" className="tree-grid-sort" onClick={() => setSortDirection((current) => current === 'ASC' ? 'DESC' : 'ASC')} aria-label={`Sort siblings ${sortDirection === 'ASC' ? 'descending' : 'ascending'}`}>{labels?.sort ?? `Sibling order ${sortDirection === 'ASC' ? '↑' : '↓'}`}</button>
     </div>
     <div className="tree-grid-table">
       <div className="basekit-ag-grid tree-grid-ag-grid"><AgGridReact<TreeViewRow<T>>
@@ -291,8 +307,8 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
         overlayNoRowsTemplate={`<span>${emptyMessage}</span>`}
       /></div>
     </div>
-    <div className="tree-grid-footer"><span>{rows.length} rows</span><span>{issues.length ? `${issues.length} validation issue(s)` : 'Validation passed'}</span><span>Sibling sort: {sortDirection}</span></div>
-    {issues.length > 0 && <ul className="tree-grid-validation" role="alert">{[...new Set(issues.map((item) => item.message))].map((message) => <li key={message}>{message}</li>)}</ul>}
+    </div>
+    {showValidationSummary && issues.length > 0 && <ul className="tree-grid-validation" role="alert">{[...new Set(issues.map((item) => item.message))].map((message) => <li key={message}>{message}</li>)}</ul>}
   </section>;
 }
 

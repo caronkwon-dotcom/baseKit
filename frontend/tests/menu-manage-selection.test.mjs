@@ -14,7 +14,7 @@ function harness({ rows = [], settings = [], programs = [] } = {}) {
   const exports = {};
   const source = ts.transpileModule(readFileSync(new URL('../src/pages/MenuManagePage.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const require = id => id === 'react' ? react : id === 'react/jsx-runtime' ? { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) }
-    : id.includes('menuApi') ? { menuApi: { find: async () => rows, get: async key => rows.find(row => row.MENU_KEY === key), update: async (key, value) => { calls.push(['menu-update', key, value]); return value; }, create: async value => { calls.push(['menu-create', value]); return value; }, delete: async () => {} } }
+    : id.includes('menuApi') ? { menuApi: { find: async () => { calls.push(['menu-find']); return rows; }, get: async key => rows.find(row => row.MENU_KEY === key), update: async (key, value) => { calls.push(['menu-update', key, value]); return value; }, create: async value => { calls.push(['menu-create', value]); return value; }, delete: async () => {} } }
       : id.includes('programApi') ? { programApi: { find: async () => programs } }
         : id.includes('menuExecutionApi') ? { listMenuExecutionSettings: async () => settings, saveMenuExecutionSetting: async value => { calls.push(['execution-save', value]); settings = [...settings.filter(item => item.MENU_ID !== value.MENU_ID), value]; return value; } }
         : id.includes('components/treeDataGrid') ? { TreeDataGrid: props => {
@@ -38,6 +38,8 @@ function harness({ rows = [], settings = [], programs = [] } = {}) {
           ] } };
         } }
           : id.includes('ActionButton') ? { __esModule: true, default: props => ({ type: 'button', props: { ...props, children: props.label } }) }
+            : id.includes('SearchPanel') ? { __esModule: true, default: props => ({ type: 'search-panel', props }) }
+            : id.includes('BaseKitMessage') ? { __esModule: true, default: props => ({ type: 'message', props }) }
             : id.includes('PageHeader') ? { __esModule: true, default: props => props.rightContent }
               : id.includes('FormField') ? { __esModule: true, default: props => props.children }
                 : { __esModule: true, default: () => null };
@@ -91,6 +93,33 @@ test('root execution settings save through the existing API with menu changes', 
 
 test('tree Name column is pinned while other columns remain independently resizable', () => {
   const source = readFileSync(new URL('../src/components/treeDataGrid/TreeDataGrid.tsx', import.meta.url), 'utf8');
-  assert.match(source, /headerName: 'Name',[\s\S]{0,140}pinned: 'left', lockPinned: true, resizable: true/);
+  assert.match(source, /nameHeader = 'Name'/);
+  assert.match(source, /headerName: nameHeader,[\s\S]{0,140}pinned: 'left', lockPinned: true, resizable: true/);
   assert.match(source, /defaultColDef=\{\{ resizable: true \}\}/);
+});
+
+test('menu search and reset reload the DB and pass the applied query to the tree', async () => {
+  const h = harness(); h.nodes(h.render()); h.effects.forEach(effect => effect()); await tick();
+  const search = () => h.nodes(h.render()).find(node => node.type === 'search-panel');
+  const before = h.calls.filter(([type]) => type === 'menu-find').length;
+  search().props.onSearch({ keyword: '시스템' }); await tick(); h.nodes(h.render());
+  assert.equal(h.treeProps.searchQuery, '시스템');
+  assert.equal(h.calls.filter(([type]) => type === 'menu-find').length, before + 1);
+  search().props.onReset({ keyword: '' }); await tick(); h.nodes(h.render());
+  assert.equal(h.treeProps.searchQuery, '');
+  assert.equal(h.calls.filter(([type]) => type === 'menu-find').length, before + 2);
+});
+
+test('search preserves unsaved menu rows and reports a warning without reloading', async () => {
+  const h = harness(); h.nodes(h.render()); h.effects.forEach(effect => effect()); await tick();
+  h.nodes(h.render()).find(node => node.type === 'button' && node.props.children === '최상위 추가').props.onClick();
+  const before = h.calls.filter(([type]) => type === 'menu-find').length;
+  h.nodes(h.render()).find(node => node.type === 'search-panel').props.onSearch({ keyword: '다른 메뉴' });
+  await tick(); const nodes = h.nodes(h.render());
+  assert.equal(h.calls.filter(([type]) => type === 'menu-find').length, before);
+  assert.equal(h.treeProps.searchQuery, '');
+  assert.equal(h.treeChange.pending.length, 1);
+  const alert = nodes.find(node => node.type === 'message');
+  assert.equal(alert.props.type, 'warn');
+  assert.match(alert.props.message, /저장하거나 취소/);
 });
