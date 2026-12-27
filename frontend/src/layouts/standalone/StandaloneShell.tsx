@@ -8,6 +8,7 @@ import { designLifecycleRepository } from '../../modules/standard-design/design-
 import { ProjectContextDialog } from '../../modules/standard-design/ui/components/ProjectContextSelector';
 import { listMenuExecutionSettings, type MenuExecutionSetting } from '../../services/menuExecutionApi';
 import './standalone.css';
+import { ManualProvider } from '../../features/manuals/ManualProvider';
 
 function programs(node: MenuNode): string[] {
   return [...(node.programKey ? [node.programKey] : []), ...node.children.flatMap(programs)];
@@ -59,7 +60,7 @@ export default function StandaloneShell() {
     {sidebarMenus.invalidProgramMenus.length > 0 && <p role="status">{sidebarMenus.invalidProgramMenus.length} menu(s) have invalid Program links.</p>}
     <nav className="standalone-shell__navigation" aria-label="모듈 메뉴">{keys.map(key => <button key={key} aria-current={key === programKey ? 'page' : undefined} onClick={() => open(key)}>{programByKey[key].programName}</button>)}</nav>
     {contextMissing ? <main className="standalone-shell__content"><p>이 화면을 사용하려면 프로젝트를 선택하세요.</p><button onClick={() => setProjectDialog(true)}>프로젝트 선택</button></main>
-      : <main className="standalone-shell__content" key={programKey}>{programComponents[programKey]()}</main>}
+      : <ManualProvider key={programKey} programKey={programKey}><main className="standalone-shell__content">{programComponents[programKey]()}</main></ManualProvider>}
     {projectDialog && <ProjectContextDialog onClose={() => { setProjectDialog(false); refreshContext(value => value + 1); }} />}
   </div>;
 }

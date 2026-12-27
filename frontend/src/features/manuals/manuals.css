@@ -1,0 +1,23 @@
+.manual-backdrop { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgb(15 23 42 / 35%); }
+.manual-dialog { width: min(1100px, 96vw); height: min(820px, 90vh); display: flex; flex-direction: column; min-height: 0; background: var(--surface-panel); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: 8px; }
+.manual-dialog > header, .manual-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--border-default); }
+.manual-dialog > header { justify-content: space-between; }
+.manual-tools > span { color: var(--text-muted); font-size: 12px; }
+.manual-tools button, .manual-dialog header button { border: 1px solid var(--border-default); border-radius: 4px; padding: 4px 8px; background: var(--surface-panel); color: var(--text-primary); cursor: pointer; }
+.manual-tools button:disabled { opacity: .5; cursor: default; }
+.manual-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+.manual-manager-layout { display: grid; grid-template-columns: minmax(300px, 35%) minmax(0, 1fr); flex: 1; min-height: 400px; gap: 8px; }
+.manual-manager-layout > .program-data-grid { display: flex; flex-direction: column; min-width: 0; }
+.manual-manager-layout > .program-data-grid .data-section { display: flex; flex: 1; min-height: 0; }
+.manual-manager-layout .basekit-ag-grid { height: 100%; min-height: 350px; }
+.manual-editor-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: auto; }
+.manual-editor-toolbar { flex-wrap: wrap; flex-shrink: 0; }
+.manual-editor-toolbar > .grid-actions { margin-left: auto; justify-content: flex-end; flex-wrap: wrap; max-width: 100%; }
+.manual-title-field { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.manual-title-field input { flex: 1; min-width: 0; }
+.manual-edit-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 300px; gap: 8px; padding: 8px; }
+.manual-edit-split > label { display: flex; flex-direction: column; min-height: 0; gap: 6px; }
+.manual-edit-split textarea { flex: 1; min-height: 280px; width: 100%; resize: vertical; font-family: Consolas, monospace; font-size: 12px; padding: 8px; background: var(--surface-panel); color: var(--text-primary); border: 1px solid var(--border-default); }
+.manual-edit-split > section { overflow: auto; min-width: 0; border: 1px solid var(--border-default); padding: 8px; }
+@media (max-width: 1100px) { .manual-manager-layout { grid-template-columns: minmax(0, 1fr); } .manual-manager-layout .basekit-ag-grid { height: 240px; min-height: 240px; } }
+@media (max-width: 720px) { .manual-edit-split { grid-template-columns: minmax(0, 1fr); } }

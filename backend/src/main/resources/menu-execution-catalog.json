@@ -10,7 +10,8 @@
       "DOC_NUMBER_MGMT",
       "TERM_CURATION",
       "WORD_MGMT",
-      "DOMAIN_MGMT"
+      "DOMAIN_MGMT",
+      "MANUAL_MGMT"
     ]
   },
   {
@@ -21,7 +22,9 @@
       "DEV_SEARCH_SAMPLE_TYPE_2",
       "LYT_L1R2",
       "DEV_LLM_FILE_TEST",
-      "DEV_TREE_GRID"
+      "DEV_TREE_GRID",
+      "DEV_LAYOUT_READ",
+      "DEV_LAYOUT_EDIT"
     ]
   },
   {

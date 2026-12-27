@@ -3,6 +3,9 @@ import type { ActionCode } from '../constants/actionCodes';
 
 /** BaseKit Core가 소유하는 Program만 선언한다. Product Program은 Module Manifest가 소유한다. */
 export const CORE_PROGRAM_KEYS = [
+  'MANUAL_MGMT',
+  'DEV_LAYOUT_READ',
+  'DEV_LAYOUT_EDIT',
   'HOME',
   'USER_MGMT',
   'COMMON_CODE_MGMT',

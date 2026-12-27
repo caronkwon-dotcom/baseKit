@@ -188,5 +188,45 @@
     "programKey": "DEV_TREE_GRID",
     "sortOrder": 4,
     "useYn": "Y"
+  },
+  {
+    "menuKey": "DEV_GUIDE.LAYOUTS",
+    "parentMenuKey": "DEV_GUIDE",
+    "menuName": "레이아웃",
+    "menuLevel": 2,
+    "menuType": "FOLDER",
+    "programKey": null,
+    "sortOrder": 5,
+    "useYn": "Y"
+  },
+  {
+    "menuKey": "DEV_GUIDE.LAYOUTS.READ",
+    "parentMenuKey": "DEV_GUIDE.LAYOUTS",
+    "menuName": "일반조회형",
+    "menuLevel": 3,
+    "menuType": "PAGE",
+    "programKey": "DEV_LAYOUT_READ",
+    "sortOrder": 1,
+    "useYn": "Y"
+  },
+  {
+    "menuKey": "DEV_GUIDE.LAYOUTS.EDIT",
+    "parentMenuKey": "DEV_GUIDE.LAYOUTS",
+    "menuName": "그리드편집형",
+    "menuLevel": 3,
+    "menuType": "PAGE",
+    "programKey": "DEV_LAYOUT_EDIT",
+    "sortOrder": 2,
+    "useYn": "Y"
+  },
+  {
+    "menuKey": "SYS.MANUAL",
+    "parentMenuKey": "SYS",
+    "menuName": "매뉴얼관리",
+    "menuLevel": 2,
+    "menuType": "PAGE",
+    "programKey": "MANUAL_MGMT",
+    "sortOrder": 8,
+    "useYn": "Y"
   }
 ]

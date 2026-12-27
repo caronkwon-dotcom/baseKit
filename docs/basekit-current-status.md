@@ -1,5 +1,45 @@
 # BaseKit 현재 상태와 WBS
 
+## 이번 변경 원격 반영 승인·검증 (2026-12-27)
+
+- 사용자가 현재 작업의 ai-common Push와 dev-pm Merge를 승인했다. 대상은 레이아웃 샘플 2종·개발 가이드·파일 기반 매뉴얼 관리와 관련 문서/검증 코드다. 기존 사용자 AGENTS.md·개인 workspace 및 운영 매뉴얼 파일은 제외한다.
+- 최종 재검증: build/lint/git diff --check 통과, Frontend 241 pass, Backend 171건 중 152 pass·19 skip·실패/오류 0. Backend 테스트는 기존 Byte Buddy agent를 시작 시 로드했다.
+- 로컬 공유 Git의 FETCH_HEAD/index.lock 쓰기가 거부되어 staging/commit/push를 로컬 CLI에서 수행할 수 없다. GitHub 연결 도구로 원격 ai-common이 로컬 HEAD 9df01279c42515a4ff9fb5f8a0617209394edca0와 같고 dev-pm과 파일 차이가 없음을 확인했다. 기존 ai-common의 검증된 변경만 원격 커밋으로 반영하고 PR을 통해 통합하는 절차를 사용한다. 로컬 refs/index/worktree는 자동 갱신되지 않으므로 원격 완료와 로컬 동기화를 구분한다. 원격 실행 결과와 SHA는 해당 PR에 기록한다.
+
+## Program별 MD 매뉴얼 관리 (2026-12-27, ai-common 로컬 구현)
+
+- 샘플 개발 가이드 실파일 등록: `docs/dev-guide-layout-samples.md`에 화면 동작 → 소스 파일/함수 → 처리 흐름 표를 보완하고 DEV_LAYOUT_READ/DEV_LAYOUT_EDIT의 DEVELOPER 매뉴얼로 전체 내용을 등록했다. 저장 폴더 `backend/data/manuals`에 두 MD와 catalog.json을 생성했으며 원본과 각각 19,316 bytes 내용이 동일함을 확인했다. 기존 catalog가 없는 상태에서만 신규 등록했고 운영 파일은 Git 제외 대상이다. 두 샘플의 책 아이콘은 DEVELOPER를 먼저 연다. 실제 일반조회형 아이콘에서 개발 가이드와 소스 따라가기 표가 표시되는 것을 확인했다. 현재 브라우저는 Backend 연결 실패로 배포 기본 문서를 표시했으므로 서버 수정본 API 재열람 성공과 구분한다.
+
+- 사용자 UI 검수 보정: 편집 패널 안에 있던 Alert를 목록/편집 영역 아래의 공통 `multi-grid-message-area`로 이동했다. 편집 제목/버튼은 기존 `grid-toolbar`·`grid-heading-group`·`grid-actions` 구조와 ActionButton을 재사용하며 버튼은 우측 정렬, 저장은 우측 끝 primary로 배치했다. 모달의 문서 종류 선택 영역과 분리해 관리 화면만 수정했다.
+- 해당 배치 보정 후 열린 매뉴얼관리 브라우저에서 DOM/화면을 확인했다. 목록과 편집 Toolbar 모두 높이 38px, Alert는 전체 패널 하단 이후의 32px 영역에 위치하며 작업 버튼은 우측 끝에 정렬된다. 기존 서버 연결 실패 메시지는 여전히 표시되므로 이 확인은 배치 검수이며 저장 API 성공 검수는 아니다.
+
+- 사용자 승인 설계에 따라 시스템관리 > 매뉴얼관리(`MANUAL_MGMT`, `/system/manuals`)와 제목 옆 책 아이콘의 공통 모달을 연결했다. Workspace/StandaloneShell의 현재 Program Context를 사용하므로 개별 Page에서 클릭 함수를 복제하지 않는다. 기존 레이아웃 샘플·AGENTS.md·개인 workspace 변경은 보존했다.
+- Program별 USER/DEVELOPER 문서를 관리한다. 공통코드관리 USER와 일반조회형/그리드편집형 USER/DEVELOPER 기본 문서를 제공한다. 관리 화면은 검색·미등록 포함 목록·새 문서·MD 가져오기·원문 편집·미리보기·서버 저장·변경취소·MD 내려받기를 지원한다. 서버 연결 실패 시 최신본 확인 실패를 표시하고 파일 편집·다운로드만 허용하며 서버 저장은 비활성화한다.
+- 본문/연결 정보를 위한 DB 테이블이나 migration은 추가하지 않았다. 기본 MD는 배포 소스, 운영 수정본은 `BASEKIT_MANUAL_STORAGE_PATH`(기본 Backend 작업 폴더의 `data/manuals`)로 분리했다. history에 불변 MD 버전을 저장하고 catalog.json을 원자적으로 교체한다. 이전 버전 보존·EXPECTED_VERSION 충돌 검사·경로/크기 검증을 구현했다. 단일 프로세스 저장소이며 여러 서버 동시 쓰기는 지원하지 않는다.
+- Backend API는 익명 접근을 기본 거부한다. 실제 로그인 Provider는 아직 없어 Principal의 `PROGRAM:MANUAL_VIEW` / `MANUAL_MGMT:MANUAL_EDIT` 역할 매핑은 배포 통합 과제로 명시했다. Frontend는 기존 공통코드 화면과 동일한 ADMIN 데모 역할이다. 명시적으로 켠 common/local loopback 검수만 예외 허용하며 운영 기본값은 false다. Host 인증/window-access 검사는 재도입하지 않았다.
+- [ADR 045](decisions/045-file-based-program-manuals.md)와 [실행·검수 가이드](dev-guide-program-manuals.md)에 저장·권한·한계·파일/API 연결을 기록했다. ADR 006은 AI 후속 검토 상태를 유지하고 이번 파일 관리 기반 문서로 연결했다. 개발 가이드의 Repository MD 링크도 매뉴얼 안에서 읽는다. raw HTML 실행과 외부 이미지 로드는 허용하지 않는다.
+- 검증: build/lint/git diff --check/메뉴 실행 카탈로그 검사 통과, Frontend 전체 241 pass(API 404 fallback/403·오류 보존·저장 버전 전송·안전한 Markdown 렌더링 포함). Backend 전체 170건 중 실패/오류 0·19 skip(151 pass), 기존 환경의 Byte Buddy attach 문제를 피하기 위해 설치된 agent를 테스트 프로세스 시작 시 로드했다. 이후 추가한 HTTP JSON 계약 테스트까지 포함해 매뉴얼 서비스/권한/HTTP 계약 6건을 별도 재실행했고 모두 통과했다. PostgreSQL 실DB 검증은 미수행이다.
+- 실행 상태: 기존 5174 Vite 서버가 사용 중이므로 새 Frontend 프로세스는 시작하지 못했고 기존 프로세스는 종료하지 않았다. 8081 Backend는 명시적인 H2 datasource와 test/common·로컬 검수 플래그로 기동 성공 로그를 확인했다. `scripts/run-manual-review.ps1`로 동일한 격리 검수 환경을 재실행할 수 있다. 이 서버의 업무 데이터는 메모리 DB라 재시작 시 초기화되고 매뉴얼 파일은 유지된다.
+- 실제 UI 클릭·해상도별 시각 검수는 미완료다. Edge 창은 확인했으나 창 활성화/제어가 실패했고, 도구에서 loopback HTTP 직접 접근도 timeout이다. 서버 기동 로그·테스트를 실제 브라우저 검수 성공으로 표시하지 않는다.
+- Git fetch는 공유 FETCH_HEAD 쓰기 거부로 실패했으며 branch 동기화/commit/push/PR/merge는 수행하지 않았다. HEAD `9df01279c42515a4ff9fb5f8a0617209394edca0`와 로컬 origin/dev-pm `da1a5e654e7eb71494cd8fddb36ba21882176853` 기준이며 원격 최신이라고 보장하지 않는다. 기존 workroom CURRENT.md는 복구 작업 이력으로 보존했다. reports 폴더 쓰기 probe도 거부되어 별도 workroom 보고서는 저장하지 못했다.
+- 다음 검수: 기존 COMMON 화면을 새로고침하고 시스템관리 > 매뉴얼관리 및 레이아웃 제목 옆 아이콘을 확인한다. 문서 수정·저장·아이콘 재열람·Backend 재시작 후 파일 유지·충돌 처리를 사용자 화면에서 확인한다. 새 기능 개발이나 commit/push는 별도 지시 전까지 진행하지 않는다.
+
+## 레이아웃 샘플 2종·작성 가이드 (2026-12-27, ai-common 로컬 구현)
+
+- 사용자 화면 검수 후 간격 보정: 편집형의 상단 빈 메시지 예약 영역을 제거했다. 메시지는 존재할 때만 Grid 아래에 표시해 검색과 Grid 사이에는 공통 SearchPanel의 기본 4px 간격만 유지한다. 공통 CSS와 다른 화면은 변경하지 않았다.
+
+- 사용자 승인 범위: 일반조회형(검색/조회 Grid), 그리드편집형(검색/Inline Batch Grid), 개발자가이드 > 레이아웃 메뉴 및 MD 작성 가이드. 기존 검색 Type 1/2와 사용자 변경 `AGENTS.md`, `basekit-ai.code-workspace`를 보존했다. Commit/Push/PR/Merge/branch 동기화는 수행하지 않았다.
+- 공통코드관리의 PageHeader, SearchPanel, BaseKitDataGrid/ProgramDataGrid, ActionButton, gridRowState, gridFieldValidation, basekitGrid.css를 재사용했다. 단일 Grid의 가용 높이·내부 스크롤 배치만 single-grid-workspace로 추가했다. Grid 업무 기능과 기존 외관은 변경하지 않았다.
+- Program `DEV_LAYOUT_READ` / `DEV_LAYOUT_EDIT`, 경로 `/dev-guide/layouts/read` / `/dev-guide/layouts/edit`, STATIC 메뉴·ADMIN Action 권한·Core Component 연결과 서버 메뉴 실행 카탈로그를 등록했다. DB 메뉴 모드에서는 별도 DB 등록이 필요하며 이번 작업은 DB/API/migration을 추가하지 않았다.
+- 데이터는 화면 인스턴스별 30건 메모리다. 저장 후 같은 화면 재조회는 유지되며 화면 이동·탭 닫기·새로고침 시 초기화된다. 현재 Workspace가 활성 Page만 렌더링하는 동작을 따른다. 편집 상태는 검색·초기화·MDI 이동 시 확인하며 beforeunload를 연결했다. 저장은 필수·길이·숫자·선택값 검증과 조회조건 밖 데이터까지 ID 중복 검사 후 전체 반영한다.
+- [작성 가이드](dev-guide-layout-samples.md)에 9단계(참고 파일/수정 위치/예제/확인 방법), 전체 신규·수정 파일의 역할, 공통 재사용 구분과 공통코드 기준 체크리스트를 기록했다. 기존 검색 가이드에서 링크하며 문서센터의 기존 MD 자동 수집을 사용한다. production bundle에 해당 문서 경로 포함을 확인했다.
+- 검증: build/lint 통과, Frontend 238/238 통과(신규 repository 회귀 4건 포함), 메뉴/Program/권한 계약 확인, 실행 카탈로그 검사와 git diff --check 통과. 기존 xlsx 동적/정적 import 및 큰 bundle 경고는 남아 있다.
+- Backend: 기본 `npm run backend:test`는 Byte Buddy 동적 attach named pipe 접근 거부로 정지해 중단했다. 설치된 byte-buddy-agent 1.17.8을 `-DargLine=-javaagent:<로컬 jar>`로 미리 로드하여 동일 Maven test suite를 재실행한 결과 BUILD SUCCESS, 165건 중 실패/오류 0·skip 19(146 pass). 저장소 테스트 설정은 바꾸지 않았다. PostgreSQL 실DB 검증은 수행하지 않았다.
+- 실제 UI 검수는 미완료: Vite 기동 메시지는 확인했으나 localhost/127.0.0.1 HTTP 접근이 시간 초과했고 Browser 연결도 실패했다. 로컬 Edge는 최소화 상태, 대체 Windows 제어도 실행 환경 연결 실패로 진행할 수 없었다. 메뉴 클릭·MDI·실제 Cell 편집·화면 크기별 스크롤·문서센터 링크 클릭은 성공으로 표시하지 않는다.
+- 작업 기준: HEAD `9df01279c42515a4ff9fb5f8a0617209394edca0`, 로컬 origin/dev-pm `da1a5e654e7eb71494cd8fddb36ba21882176853`. 로컬 비교는 0 ahead/1 behind, 파일 차이 없음(통합 merge commit만 차이). fetch는 공유 Git의 FETCH_HEAD 쓰기 거부, ls-remote는 DNS 실패로 최신 원격 참조는 확인하지 못했다. GitHub 연결 도구의 `repo:caronkwon-dotcom/baseKit is:pr is:open head:ai-common` 검색 결과는 0건이다. 원격 최신 또는 이번 변경의 dev-pm 반영 완료로 판단하지 않는다.
+- workroom의 기존 CURRENT.md는 BK-COMMON-RECOVERY-001 이력이며 이번 사용자 지시를 별도 승인 범위로 적용했다. 지정 reports 폴더의 쓰기 probe가 접근 거부되어 TASK/보고서/CURRENT 갱신은 미수행이다. 미승인 작업지시·중간 설계 문서를 제품 Repository에 넣지 않았다.
+- 다음 작업: 로컬 실행 가능한 환경에서 `npm run dev:common`으로 개발자가이드 > 레이아웃의 두 화면 및 문서센터 가이드를 시각 검수하고, workroom 쓰기 가능한 환경에서 이번 작업 이력을 별도 기록한다. Commit/Push/PR은 별도 사용자 승인 전까지 수행하지 않는다.
+
 ## 2026-11-06 SD 프로젝트 마스터 PostgreSQL 이전 P1 — 로컬 구현·검증
 
 프로젝트 관리가 브라우저 localStorage만 읽어 브라우저마다 목록이 달랐던 문제를 해결하기 위해 프로젝트 마스터(BSDPROJ, V26)와 기존 PROJECT_ID 백필(V27), 프로젝트 API(목록·상세·등록·수정·삭제, 낙관적 잠금, 하위 데이터가 있으면 삭제 차단·없으면 논리 삭제)를 구현했다. 프로젝트 관리 화면과 프로젝트 선택 창은 서버 목록만 사용하고 서버 연결 실패 시 오류를 표시한다(목업·저장소 대체 없음). 그룹 확정·AI 분석 스냅샷의 프로젝트명은 서버 마스터에서 조회한다(없으면 기존 동작). 브라우저 저장소의 기존 프로젝트·인력 정보는 읽지도 지우지도 않는다. [ADR 039](decisions/039-sd-project-master-postgresql.md).

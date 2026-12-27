@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useManual } from '../../features/manuals/manualContext';
 
 interface PageHeaderProps {
   description?: string;
@@ -13,6 +14,7 @@ export default function PageHeader({
   onManual,
   rightContent,
 }: PageHeaderProps) {
+  const manual = useManual();
   return (
     <div className="page-header">
       <div className="page-context-row">
@@ -30,7 +32,8 @@ export default function PageHeader({
             className="manual-icon-button"
             aria-label="프로그램 매뉴얼"
             title="프로그램 매뉴얼"
-            onClick={onManual}
+            onClick={onManual ?? manual?.open}
+            disabled={!onManual && !manual}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11a2 2 0 0 1 2 2v15a2.5 2.5 0 0 0-2.5-2.5H4z" />

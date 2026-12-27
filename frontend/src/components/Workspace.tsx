@@ -1,4 +1,5 @@
 import type { ProgramComponentMap, ProgramKey } from '../types/adminShell';
+import { ManualProvider } from '../features/manuals/ManualProvider';
 
 interface WorkspaceProps {
   activeProgramKey: ProgramKey;
@@ -22,5 +23,5 @@ export default function Workspace({
     throw new Error(`PROGRAM_KEY에 등록된 Component가 없습니다: ${activeProgramKey}`);
   }
 
-  return <main className="workspace">{renderProgram()}</main>;
+  return <ManualProvider key={activeProgramKey} programKey={activeProgramKey}><main className="workspace">{renderProgram()}</main></ManualProvider>;
 }

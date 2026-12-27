@@ -1616,6 +1616,10 @@ tbody tr.selected-row td {
 .standard-grid-workspace { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 8px; }
 .standard-grid-workspace > .program-data-grid { min-height: var(--data-grid-min-height); flex: 1; }
 .standard-grid-workspace > .program-data-grid .data-table-wrapper { min-height: 0; flex: 1; }
+/* Single-grid layouts reuse CodeManage's Grid appearance; only sizing differs. */
+.single-grid-workspace > .program-data-grid { display: flex; flex-direction: column; min-width: 0; }
+.single-grid-workspace > .program-data-grid > .data-section { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.single-grid-workspace .basekit-ag-grid { flex: 1; height: 100%; min-height: 180px; }
 .grid-message-area { min-height: var(--multi-grid-message-height); flex: 0 0 var(--multi-grid-message-height); }
 .grid-message-area .page-message { height: var(--multi-grid-message-height); margin: 0; padding: 6px 10px; }
 .metadata-form-section { margin: 14px 0 0; border: 1px solid var(--border-default); border-radius: 7px; padding: 12px; }
