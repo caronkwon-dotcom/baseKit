@@ -1,5 +1,17 @@
 # BaseKit 현재 상태와 WBS
 
+## 메뉴관리 공통 UI·Tree Grid 디자인 정리 (2026-12-27, ai-common 로컬 구현)
+
+- 후속 사용자 승인: 이 변경을 ai-common에 commit/push하고 dev-pm으로 통합하여 PM 환경에서 검수한다. 기존 AGENTS.md·개인 workspace는 제외한다. 로컬 staging은 index.lock 쓰기 거부로 실패해 GitHub 연결 도구로 제품 변경만 원격 커밋/PR을 생성한다. 원격 결과와 SHA는 해당 PR을 기준으로 하며 로컬 HEAD/index 정리는 별도로 확인한다.
+- 서버 실행 시도: COMMON Frontend 5174는 이미 사용 중이어서 중복 실행이 차단됐다. local/common Backend 8081은 localhost:5432 PostgreSQL 연결 실패로 종료됐다. Windows 서비스/CIM 조회와 loopback HTTP 확인도 권한/시간 초과 제한이 있어 PM 환경에서 실행 상태와 DB 연결을 검수한다. 임시 H2로 실제 메뉴 데이터를 대체하지 않았다.
+- 사용자 요청에 따라 메뉴관리를 공통 PageHeader → SearchPanel → Grid Toolbar/목록 → 하단 Alert 구조로 정리했다. 제목/건수는 왼쪽, 추가·삭제·변경취소·저장은 오른쪽이며 저장은 우측 끝 primary다. 펼침/접기/형제 순서 보기 도구는 별도 Toolbar 행으로 배치했다.
+- TreeDataGrid는 기존 AG Grid Community 계층 평탄화 방식을 유지했다. 18px 단계 들여쓰기·점선 가이드·SVG 화살표/폴더/화면 아이콘, 30px 공통 변경 상태 열과 메뉴명 고정 열을 적용했다. 공통 34px 헤더/32px 행, 선택/편집/상태 스타일을 재사용한다. 메뉴 화면은 남은 높이를 Grid에 배분하고 내부 스크롤하며 좁은 화면에서 작업 버튼을 줄바꿈한다.
+- 메뉴명/KEY 검색과 초기화는 DB 목록 재조회 후 계층 필터에 적용한다. 미저장 변경 중에는 조회/적용 조건 변경을 차단하고 하단 경고를 표시한다. 기존 추가·편집·삭제·검증·부분 저장/재조회 및 최상위 실행 설정 API 계약은 유지했다. DB/API/migration은 변경하지 않았다. 공유 컴포넌트를 사용하는 Tree Grid 데모에도 새 Toolbar와 계층 디자인이 적용된다.
+- 변경 파일: MenuManagePage.tsx(검색/열/메시지), menuManage.css(가용 높이), TreeDataGrid.tsx(공통 Toolbar/계층 렌더링/선택적 검색 props), treeDataGrid.css(계층 스타일), menu-manage-selection.test.mjs(검색/초기화/미저장 보호 회귀), [메뉴 Tree Grid 개발 가이드](dev-guide-menu-tree-grid.md)(파일 역할·공통 기준·재사용·검수 순서), 이 현황 문서. 기존 AGENTS.md와 개인 workspace 변경은 보존했다.
+- 검증: build/lint/git diff --check 통과, Frontend 243/243 pass. Backend 171건 중 152 pass·19 skip·실패/오류 0(기존 Byte Buddy agent를 시작 시 로드). 기존 xlsx import 및 bundle 크기 경고는 유지된다. 브라우저 CDP 연결은 Page.navigate/Emulation.setFocusEmulationEnabled 시간 초과로 실패했으므로 실제 화면 클릭·크기별 시각 검수·실DB 저장은 미완료다.
+- 기준: 로컬 ai-common HEAD 8381febd2d8c934a03ea41d6816e55fce5f9d643, 로컬 origin/dev-pm 3cf9cd6908920e769d9be7d4a69c9e5c33a32e69. 앞선 제품 변경의 원격 통합과 사용자가 완료한 로컬 정리는 이번 UI 변경과 구분한다. 이번 변경은 commit/push/PR/merge하지 않았다. fetch는 공유 Git FETCH_HEAD 쓰기 거부로 실패해 로컬 추적 참조를 최신으로 보장하지 않는다. 지정 workroom 보고서 폴더는 쓰기 거부로 별도 보고서 저장이 불가했다.
+- 다음 검수: 시스템관리 > 메뉴관리 새로고침 후 공통코드관리와 배치를 비교하고 폴더 접기/펼침, 검색/초기화, 테스트 데이터 편집/취소/저장, 작은 화면 스크롤을 확인한다.
+
 ## 이번 변경 원격 반영 승인·검증 (2026-12-27)
 
 - 사용자가 현재 작업의 ai-common Push와 dev-pm Merge를 승인했다. 대상은 레이아웃 샘플 2종·개발 가이드·파일 기반 매뉴얼 관리와 관련 문서/검증 코드다. 기존 사용자 AGENTS.md·개인 workspace 및 운영 매뉴얼 파일은 제외한다.

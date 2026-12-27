@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import ActionButton from '../components/common/ActionButton';
+import BaseKitMessage from '../components/common/BaseKitMessage';
 import BaseKitDataGrid from '../components/grid/BaseKitDataGrid';
 import FormModal from '../components/common/FormModal';
 import PageHeader from '../components/common/PageHeader';
@@ -18,6 +18,8 @@ import './menuManage.css';
 type ProgramSearch = { KEYWORD: string };
 type ProgramTarget = { rowId: string; onChange: (value: unknown) => void };
 const emptyProgramSearch: ProgramSearch = { KEYWORD: '' };
+const initialMenuSearch = { keyword: '' };
+const menuSearchFields: SearchFieldConfig<typeof initialMenuSearch>[] = [{ key: 'keyword', label: '메뉴', placeholder: '메뉴명 또는 MENU KEY' }];
 const menuFields = { idField: 'MENU_KEY', parentIdField: 'PARENT_MENU_KEY', nodeTypeField: 'MENU_TYPE_CODE', nodeTypes: ['FOLDER', 'PAGE'], nameField: 'MENU_NAME', sortField: 'SORT_ORDER' } as const;
 
 function childCount(rows: MenuRecord[], key: string) {
@@ -41,6 +43,9 @@ export default function MenuManagePage() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState<'info' | 'warn' | 'error'>('info');
+  const [menuSearch, setMenuSearch] = useState(initialMenuSearch);
+  const [appliedMenuSearch, setAppliedMenuSearch] = useState(initialMenuSearch);
   const rowsRef = useRef<MenuRecord[]>(menus);
   const programByKey = useMemo(() => new Map(programs.map((program) => [program.PROGRAM_KEY, program])), [programs]);
   const gridMenus = useMemo(() => menus.map((row) => {
@@ -70,7 +75,7 @@ export default function MenuManagePage() {
         setChange(null);
         if (rows.length) selectRow(rows[0], rows);
       }).catch((error: unknown) => {
-        if (active) setMessage(error instanceof Error ? error.message : '메뉴 조회에 실패했습니다.');
+        if (active) { setMessage(error instanceof Error ? error.message : '메뉴 조회에 실패했습니다.'); setMessageType('error'); }
       });
     }, 0);
     return () => { active = false; window.clearTimeout(timer); };
@@ -90,7 +95,7 @@ export default function MenuManagePage() {
 
   const columns = useMemo<TreeDataGridColumn<MenuRecord>[]>(() => [
     {
-      field: 'PARENT_MENU_KEY', headerName: '상위 메뉴', width: 185, editor: 'select',
+      field: 'PARENT_MENU_KEY', headerName: '상위 메뉴', width: 160, editor: 'select',
       getOptions: (row) => {
         const descendants = new Set<string>();
         const visit = (key: string) => rowsRef.current.filter((item) => item.PARENT_MENU_KEY === key).forEach((item) => { descendants.add(item.MENU_KEY); visit(item.MENU_KEY); });
@@ -105,19 +110,19 @@ export default function MenuManagePage() {
       onChange: (_row, value) => ({ PARENT_MENU_KEY: value ? String(value) : null }),
     },
     {
-      field: 'MENU_KEY', headerName: 'MENU KEY', width: 165, editor: 'text',
+      field: 'MENU_KEY', headerName: 'MENU KEY', width: 150, editor: 'text',
       editable: (_row, state) => state === 'INSERTED', inputProps: { maxLength: 100, autoComplete: 'off' },
     },
     {
-      field: 'MENU_TYPE_CODE', headerName: '메뉴 유형', width: 125, editor: 'select',
-      options: [{ value: 'FOLDER', label: 'FOLDER' }, { value: 'PAGE', label: 'PAGE' }],
+      field: 'MENU_TYPE_CODE', headerName: '유형', width: 96, editor: 'select',
+      options: [{ value: 'FOLDER', label: '폴더' }, { value: 'PAGE', label: '화면' }],
       editable: (row, state) => state !== 'DELETED' && !rowsRef.current.some((item) => item.PARENT_MENU_KEY === row.MENU_KEY),
       onChange: (_row, value) => ({ MENU_TYPE_CODE: String(value), ...(value === 'FOLDER' ? { PROGRAM_KEY: null } : {}) }),
     },
-    { field: 'SORT_ORDER', headerName: '정렬 순서', width: 105, editor: 'number', inputProps: { min: 0, step: 1 } },
-    { field: 'USE_YN', headerName: '사용 여부', width: 95, editor: 'toggle', toggleValues: { on: 'Y', off: 'N', label: '사용 여부' } },
+    { field: 'SORT_ORDER', headerName: '정렬', width: 70, editor: 'number', inputProps: { min: 0, step: 1 } },
+    { field: 'USE_YN', headerName: '사용', width: 68, editor: 'toggle', toggleValues: { on: 'Y', off: 'N', label: '사용 여부' } },
     {
-      field: 'PROGRAM_KEY', headerName: '연결 프로그램', width: 245, editor: 'custom',
+      field: 'PROGRAM_KEY', headerName: '연결 프로그램', width: 220, editor: 'custom',
       editable: (row, state) => state !== 'DELETED' && row.MENU_TYPE_CODE === 'PAGE',
       renderEditor: ({ row, rowId, value, editable, onChange, onFocus }) => {
         if (row.MENU_TYPE_CODE !== 'PAGE') return <span className="menu-program-unavailable">-</span>;
@@ -246,10 +251,12 @@ export default function MenuManagePage() {
         const nextSelected = selectedKey ? refreshed.find((row) => row.MENU_KEY === selectedKey) : null;
         selectRow(nextSelected ?? refreshed[0] ?? null, refreshed);
         setMessage(`${acceptedRowIds.length}건을 저장하고 DB에서 다시 조회했습니다. 개별 API 순차 저장이며 전체 원자성은 보장하지 않습니다.`);
+        setMessageType('info');
       } else {
         const completed = acceptedRowIds.length;
         const failureMessage = failures.length ? `개별 API 순차 저장(전체 원자성 미보장): 성공 ${completed}건, 실패 ${failures.length}건입니다. 실패 행은 변경 상태로 남아 재시도할 수 있습니다. ${failures.map(({ operation, message: detail }) => `${operation.row.MENU_KEY || '(새 메뉴)'}: ${detail}`).join(' / ')}` : `저장 요청은 완료됐지만 DB 재조회에 실패했습니다. ${refreshError}`;
         setMessage(failureMessage);
+        setMessageType('error');
       }
       return { acceptedRowIds };
     } finally { setBusy(false); }
@@ -257,14 +264,14 @@ export default function MenuManagePage() {
 
   async function refreshMenus() {
     if (change?.dirty || busy) return;
-    setBusy(true); setMessage('');
+    setBusy(true); setMessage(''); setMessageType('info');
     try {
       const rows = await reload();
       setChange(null);
       const selected = selectedKey ? rows.find((row) => row.MENU_KEY === selectedKey) : null;
       selectRow(selected ?? rows[0] ?? null, rows);
       setMessage('메뉴를 DB에서 다시 조회했습니다.');
-    } catch (error) { setMessage(error instanceof Error ? error.message : '메뉴 재조회에 실패했습니다.'); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : '메뉴 재조회에 실패했습니다.'); setMessageType('error'); }
     finally { setBusy(false); }
   }
 
@@ -282,15 +289,20 @@ export default function MenuManagePage() {
 
   const activeSearchFields = useMemo(() => programSearchFields, [programSearchFields]);
   const selectedProgram = programMatches.find((program) => program.PROGRAM_KEY === selectedProgramKey) ?? null;
+  const searchMenus = (value: typeof initialMenuSearch) => {
+    if (busy) return;
+    if (change?.dirty) { setMessage('미저장 변경사항을 저장하거나 취소한 후 조회해 주세요.'); setMessageType('warn'); return; }
+    setAppliedMenuSearch(value);
+    void refreshMenus();
+  };
+  const validationMessage = [...new Set(change?.issues.map((item) => item.message) ?? [])].join(' / ');
 
-  return <section className="page menu-manage-page">
-    <PageHeader breadcrumbs={['시스템관리', '메뉴관리']} description="메뉴 계층, 표시 순서, 프로그램 연결 및 최상위 실행 설정을 관리합니다." rightContent={<div className="button-area page-actions" role="toolbar" aria-label="메뉴 작업">
-      <ActionButton actionCode="SEARCH" label={busy ? '조회 중…' : 'DB 재조회'} disabled={!loaded || busy || !!change?.dirty} onClick={() => void refreshMenus()} />
-    </div>} />
-    <section className="data-section menu-tree-panel menu-grid-section">
-      <h2>메뉴 계층</h2>
-      <p className="menu-grid-guidance">셀을 직접 편집합니다. 신규·수정·삭제 항목은 저장 전까지 브라우저에 보관됩니다.</p>
+  return <section className="page standard-grid-page menu-manage-page">
+    <PageHeader breadcrumbs={['시스템관리', '메뉴관리']} description="메뉴 계층, 표시 순서, 프로그램 연결 및 최상위 실행 설정을 관리합니다." />
+    <SearchPanel rows={1} fields={menuSearchFields} value={menuSearch} initialValue={initialMenuSearch} onValueChange={setMenuSearch} onSearch={searchMenus} onReset={searchMenus} />
+    <div className="standard-grid-workspace menu-grid-workspace">
       <TreeDataGrid
+        title="메뉴 목록" nameHeader="메뉴명" searchQuery={appliedMenuSearch.keyword} showValidationSummary={false}
         initialRows={gridMenus}
         fields={menuFields}
         columns={columns}
@@ -303,11 +315,11 @@ export default function MenuManagePage() {
         onRowSelect={(row) => selectRow(row)}
         onSave={saveMenuRows}
         saving={busy}
-        labels={{ new: '최상위 추가', addChild: '하위 추가', addSibling: '형제 추가', delete: '삭제', save: '변경 저장', cancel: '취소', expandAll: '전체 펼침', collapseAll: '전체 접힘', search: '메뉴 검색', sort: '형제 순서' }}
+        labels={{ new: '최상위 추가', addChild: '하위 추가', addSibling: '형제 추가', delete: '행삭제', save: '저장', cancel: '변경취소', expandAll: '전체 펼침', collapseAll: '전체 접기', search: '메뉴 검색', sort: '형제 순서' }}
         emptyMessage={loaded ? '등록된 메뉴가 없습니다.' : '메뉴를 조회하고 있습니다…'}
       />
-      {message && <p className="menu-manage-message" role="status">{message}</p>}
-    </section>
+      <div className="multi-grid-message-area" aria-live="polite">{(validationMessage || message) && <BaseKitMessage type={validationMessage ? 'warn' : messageType} message={validationMessage || message} />}</div>
+    </div>
     <FormModal
       open={!!programTarget}
       title="프로그램 검색"
