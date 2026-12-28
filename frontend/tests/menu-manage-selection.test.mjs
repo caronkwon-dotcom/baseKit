@@ -109,7 +109,13 @@ test('program links render as text with lookup and parent keys remain in data wi
   const rendered = column.renderEditor({ row, rowId: 'page', value: 'P1', editable: true, onChange() {}, onFocus() {} });
   const nodes = h.nodes(rendered);
   assert.equal(nodes.some(node => node.type === 'input' || node.type === 'select'), false);
-  assert.ok(nodes.some(node => node.type === 'span' && node.props.children === 'P1 · 프로그램'));
+  assert.ok(nodes.some(node => node.type === 'span' && node.props.children === 'P1'));
+  assert.equal(column.headerName, '프로그램 KEY');
+  const nameColumn = h.treeProps.columns.find(item => item.field === 'PROGRAM_NAME');
+  assert.equal(nameColumn.headerName, '프로그램명');
+  assert.equal(nameColumn.editor, 'none');
+  assert.equal(nameColumn.renderEditor({ row, value: h.treeProps.initialRows[1].PROGRAM_NAME }).props.children, '프로그램');
+  assert.equal(column.onChange(row, 'P1').PROGRAM_NAME, '프로그램');
   const lookup = nodes.find(node => node.type === 'button');
   assert.equal(lookup.props['aria-label'], '프로그램 검색');
   assert.equal(lookup.props.disabled, false);
@@ -117,6 +123,11 @@ test('program links render as text with lookup and parent keys remain in data wi
   assert.equal(disabled.find(node => node.type === 'button').props.disabled, true);
   const folder = column.renderEditor({ row: root, rowId: 'root', value: '', editable: false, onChange() {}, onFocus() {} });
   assert.equal(h.nodes(folder).some(node => node.type === 'button'), false);
+  const projected = { ...row, PROGRAM_NAME: '프로그램' };
+  await h.treeProps.onSave([projected], { INSERTED: [], UPDATED: [projected], DELETED: [] }, [{ rowId: 'page', row: projected, state: 'UPDATED' }]);
+  const saved = h.calls.find(([type, key]) => type === 'menu-update' && key === row.MENU_KEY)[2];
+  assert.equal(saved.PROGRAM_KEY, 'P1');
+  assert.equal(Object.hasOwn(saved, 'PROGRAM_NAME'), false);
 });
 
 test('menu search and reset reload the DB and pass the applied query to the tree', async () => {

@@ -28,7 +28,7 @@
 .tree-grid-ag-grid :is(.tree-grid-name-column, .tree-grid-editor-cell) :is(.ag-cell-wrapper, .ag-cell-value) { display: flex; align-items: center; width: 100%; min-width: 0; height: 100%; }
 /* Inline controls own their border; suppress the resting editable-cell frame. */
 .tree-grid-ag-grid .ag-cell.tree-grid-editor-cell:has(.basekit-grid-input, .basekit-grid-switch)::after { content: none; }
-.tree-grid-ag-grid .ag-cell .tree-grid-editor { height: 24px; min-height: 24px; margin: 0; line-height: 18px; }
+.tree-grid-ag-grid .ag-cell .tree-grid-editor { height: 24px; min-height: 24px; margin: 0; font-size: inherit; line-height: 18px; }
 .tree-grid-editor-cell .basekit-grid-switch { margin: 0 auto; }
 .tree-grid-toggle-editor { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .tree-grid-ag-grid .ag-row.tree-grid-selected-row { background: var(--brand-soft); }
