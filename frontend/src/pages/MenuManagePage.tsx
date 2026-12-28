@@ -95,21 +95,6 @@ export default function MenuManagePage() {
 
   const columns = useMemo<TreeDataGridColumn<MenuRecord>[]>(() => [
     {
-      field: 'PARENT_MENU_KEY', headerName: '상위 메뉴', width: 160, editor: 'select',
-      getOptions: (row) => {
-        const descendants = new Set<string>();
-        const visit = (key: string) => rowsRef.current.filter((item) => item.PARENT_MENU_KEY === key).forEach((item) => { descendants.add(item.MENU_KEY); visit(item.MENU_KEY); });
-        if (row.MENU_KEY) visit(row.MENU_KEY);
-        return [
-          { value: '', label: '최상위 메뉴' },
-          ...rowsRef.current.filter((item) => item.MENU_TYPE_CODE === 'FOLDER' && item.MENU_KEY !== row.MENU_KEY && !descendants.has(item.MENU_KEY)
-            && (item.USE_YN === 'Y' || item.MENU_KEY === row.PARENT_MENU_KEY))
-            .map((item) => ({ value: item.MENU_KEY, label: `${item.MENU_NAME} (${item.MENU_KEY})` })),
-        ];
-      },
-      onChange: (_row, value) => ({ PARENT_MENU_KEY: value ? String(value) : null }),
-    },
-    {
       field: 'MENU_KEY', headerName: 'MENU KEY', width: 150, editor: 'text',
       editable: (_row, state) => state === 'INSERTED', inputProps: { maxLength: 100, autoComplete: 'off' },
     },
