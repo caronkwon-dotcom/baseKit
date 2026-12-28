@@ -1,5 +1,14 @@
 # BaseKit 현재 상태와 WBS
 
+## 메뉴 연결 프로그램 텍스트·검색 정렬 및 상위 메뉴 열 숨김 (2026-12-28)
+
+- 사용자 검수 요청에 따라 연결 프로그램은 KEY·이름 텍스트와 우측 고정 검색 버튼으로 정리했다. 기존 값은 span 텍스트였으나 커스텀 편집 셀 프레임 때문에 입력창처럼 보였다. menuManage.css에서 해당 셀 ::after를 제거하고 전체 너비 flex/버튼 margin-left:auto를 적용했다. 기존 검색 모달 선택·저장 흐름과 삭제 행의 비활성화는 유지한다.
+- MenuManagePage.tsx에서 상위 메뉴 콤보 열을 표시하지 않도록 했다. PARENT_MENU_KEY 데이터·트리 필드 매핑·하위/형제 추가·계층 검증·저장 payload는 유지한다. [상위 이동 컨텍스트 메뉴 아이디어](ideas/menu-tree-context-move.md)는 IDEA로 기록했으며 우클릭 이벤트/이동 기능/API는 구현하지 않았다.
+- dev-guide-menu-tree-grid.md에 표시 기준을 추가했고 menu-manage-selection.test.mjs에서 텍스트/검색 버튼 렌더링·폴더/삭제 행 동작·상위 열 미표시와 부모 KEY 보존을 확인했다. 이번 제품 파일은 페이지/CSS/회귀 테스트/개발 가이드/아이디어/현황 문서 6개다. 기존 AGENTS.md·개인 workspace는 보존한다.
+- 검증: build/lint/git diff --check 통과, Frontend 244 pass. Backend 171건 중 152 pass·19 skip·실패/오류 0(기존 Byte Buddy agent 선로드). 기존 xlsx import/bundle 경고 유지. 5174 브라우저의 DB 메뉴 목록은 열렸으나 상위 콤보가 있는 이전 소스여서 이번 보정의 시각 검수 성공으로 표시하지 않는다. 서버 데이터 변경은 하지 않았다.
+- 기준은 ai-common 4af9d77843453fc0aceb49da25221f1b82ac61f7이며 원격 dev-pm은 앞선 보정과 파일 차이가 없음을 GitHub 연결 도구로 확인했다. fetch는 공유 FETCH_HEAD 쓰기 거부로 실패했다. 앞서 승인한 메뉴 UI commit/push/dev-pm 통합 범위로 제품 변경만 원격 게시하며 실제 결과와 SHA는 후속 PR을 따른다. 로컬 HEAD/index 정리와 PM 작업 폴더 최신화는 별도로 확인한다.
+- 다음 검수: 최신 dev-pm 반영 후 연결 프로그램 텍스트의 무테두리 표시, 여러 텍스트 길이에서 검색 버튼 우측 정렬, 상위 열 숨김 및 기존 계층을 확인한다. 검색 모달을 열고 취소/프로그램 선택 후 테스트 환경 저장을 검수한다.
+
 ## Tree Grid 입력 겹침·사용 스위치 정렬 보정 (2026-12-27, 로컬)
 
 - 후속 화면 확인: 실제 Edge 검수 URL은 localhost:5173/baseKit/#/system/menus이며 dev-pm 작업 폴더 CSS에는 입력 높이/중복 프레임/스위치 중앙 정렬 보정이 없었다. 직전 로컬 수정과 검수 화면 반영을 구분한다. 메뉴유형·정렬순서 등 일반 입력/선택/스위치 열은 basekit-editable-cell 자체를 부여하지 않도록 보강하고, 앞서 승인한 메뉴 UI의 ai-common → dev-pm 반영 범위로 게시한다. 현재 CDP 연결 실패로 수정 후 화면 측정은 미완료이며 PM은 최신 dev-pm을 받아 새로고침해야 한다.

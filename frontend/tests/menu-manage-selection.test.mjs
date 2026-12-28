@@ -98,6 +98,27 @@ test('tree Name column is pinned while other columns remain independently resiza
   assert.match(source, /defaultColDef=\{\{ resizable: true \}\}/);
 });
 
+test('program links render as text with lookup and parent keys remain in data without a visible column', async () => {
+  const row = { MENU_KEY: 'SYS.PAGE', MENU_NAME: 'Page', MENU_TYPE_CODE: 'PAGE', PARENT_MENU_KEY: 'SYS', PROGRAM_KEY: 'P1', SORT_ORDER: 0, USE_YN: 'Y' };
+  const root = { ...row, MENU_KEY: 'SYS', MENU_NAME: 'System', MENU_TYPE_CODE: 'FOLDER', PARENT_MENU_KEY: null, PROGRAM_KEY: null };
+  const h = harness({ rows: [root, row], programs: [{ PROGRAM_KEY: 'P1', PROGRAM_NAME: '프로그램', USE_YN: 'Y' }] });
+  h.nodes(h.render()); h.effects.forEach(effect => effect()); await tick(); h.nodes(h.render());
+  assert.equal(h.treeProps.columns.some(column => column.field === 'PARENT_MENU_KEY'), false);
+  assert.equal(h.treeProps.initialRows[1].PARENT_MENU_KEY, 'SYS');
+  const column = h.treeProps.columns.find(column => column.field === 'PROGRAM_KEY');
+  const rendered = column.renderEditor({ row, rowId: 'page', value: 'P1', editable: true, onChange() {}, onFocus() {} });
+  const nodes = h.nodes(rendered);
+  assert.equal(nodes.some(node => node.type === 'input' || node.type === 'select'), false);
+  assert.ok(nodes.some(node => node.type === 'span' && node.props.children === 'P1 · 프로그램'));
+  const lookup = nodes.find(node => node.type === 'button');
+  assert.equal(lookup.props['aria-label'], '프로그램 검색');
+  assert.equal(lookup.props.disabled, false);
+  const disabled = h.nodes(column.renderEditor({ row, rowId: 'page', value: 'P1', editable: false, onChange() {}, onFocus() {} }));
+  assert.equal(disabled.find(node => node.type === 'button').props.disabled, true);
+  const folder = column.renderEditor({ row: root, rowId: 'root', value: '', editable: false, onChange() {}, onFocus() {} });
+  assert.equal(h.nodes(folder).some(node => node.type === 'button'), false);
+});
+
 test('menu search and reset reload the DB and pass the applied query to the tree', async () => {
   const h = harness(); h.nodes(h.render()); h.effects.forEach(effect => effect()); await tick();
   const search = () => h.nodes(h.render()).find(node => node.type === 'search-panel');
