@@ -54,7 +54,11 @@ TreeDataGrid의 `title`, `nameHeader`로 제목을 지정한다. 화면이 별�
 
 업무 필드는 SCREAMING_SNAKE_CASE로 유지한다. DB/API, 최대 3단계·폴더 부모·순환/중복 검증, 저장 변경 집합 계약은 기존 구현을 따른다. 같은 컴포넌트를 사용하는 개발자가이드 Tree Grid 데모에도 공통 Toolbar와 새 계층 표현이 적용된다. 문서센터는 기존 MD 자동 수집 방식으로 이 문서를 제공한다.
 
-셀 편집 중 변경되는 `getState`/`renderField`를 캡처한 익명 함수를 `cellRenderer`로 새로 만들면 AG Grid가 다른 컴포넌트로 인식해 입력 포커스를 잃을 수 있다. `cellRenderer`에는 외부에 선언한 고정 컴포넌트를 지정하고 최신 값/콜백은 `cellRendererParams`로 전달한다. React 이벤트 핸들러와 셀 렌더러 컴포넌트의 식별자는 구분한다.
+셀 편집 중 변경되는 `getState`/`renderField`를 캡처한 익명 함수를 `cellRenderer`로 새로 만들면 AG Grid가 다른 컴포넌트로 인식할 수 있다. 고정 렌더러 컴포넌트만으로는 충분하지 않다. `columnDefs`, `defaultColDef`, modules와 행 ID/정렬/선택 콜백도 입력 중 같은 참조를 유지해야 한다. 설치된 AG Grid는 defaultColDef 변경 시 열 정의를 다시 생성한다.
+
+`cellRenderer`에는 외부 고정 컴포넌트를 지정한다. 편집 가능 여부는 렌더링 행의 `__TREE_STATE`에서 읽어 상태 맵 콜백 변경이 열 정의까지 전파되지 않게 한다. 소유 화면의 선택 콜백은 layout effect로 ref를 갱신하고 안정된 선택 핸들러에서 호출한다. `defaultColDef`와 modules는 컴포넌트 밖 상수이며 행 ID·후처리 정렬 콜백도 고정한다. 입력 값은 기존과 같이 매 입력 시 변경 상태에 반영한다.
+
+포커스 회귀 테스트는 React의 memo/callback 의존성 비교를 모사하며, 렌더러 식별자뿐 아니라 열 정의·기본 열·모듈·행 ID·정렬·선택/스타일 콜백 참조가 타이핑 중 바뀌지 않는지 검사한다. 실제 브라우저에서는 문자열 전체 값과 `document.activeElement`가 입력창인지 별도 확인한다.
 
 ## 메뉴 데이터 출처와 정렬
 

@@ -95,7 +95,8 @@ test('tree Name column is pinned while other columns remain independently resiza
   const source = readFileSync(new URL('../src/components/treeDataGrid/TreeDataGrid.tsx', import.meta.url), 'utf8');
   assert.match(source, /nameHeader = 'Name'/);
   assert.match(source, /headerName: nameHeader,[\s\S]{0,140}pinned: 'left', lockPinned: true, resizable: true/);
-  assert.match(source, /defaultColDef=\{\{ resizable: true \}\}/);
+  assert.match(source, /defaultTreeColDef = \{ resizable: true \}/);
+  assert.match(source, /defaultColDef=\{defaultTreeColDef\}/);
 });
 
 test('program links render as text with lookup and parent keys remain in data without a visible column', async () => {
