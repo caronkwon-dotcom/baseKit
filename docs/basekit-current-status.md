@@ -6,7 +6,7 @@
 - 설치된 AG Grid의 defaultColDef 변경 리스너가 열 정의를 재생성하는 경로를 확인했다. TreeDataGrid.tsx의 columnDefs가 getState/소유 화면의 inline 선택 콜백 변경을 따라 재생성되고 defaultColDef 객체/modules 배열도 매 렌더마다 새로 생성되는 구조를 보강했다.
 - 편집 가능 여부는 렌더링 행의 __TREE_STATE에서 읽는다. 소유 화면의 최신 선택 콜백은 layout effect로 ref에 반영하고 고정된 선택 핸들러에서 호출한다. 기본 열 설정/modules는 외부 상수로, 행 ID/정렬/행 클릭/행 스타일/기동 콜백도 안정된 참조로 전달한다. 입력의 즉시 변경 상태 반영·저장·취소·계층 동작은 유지한다.
 - tree-data-grid-editing.test.mjs의 React 모사를 실제 의존성 비교 방식으로 보강했다. 부모가 매 렌더마다 새 onRowSelect를 전달하고 상태 콜백이 바뀌어도 타이핑 중 columnDefs/defaultColDef/modules/행 ID/정렬/선택/스타일 콜백과 렌더러 참조가 유지되는지 검사한다. menu-manage-selection.test.mjs 및 개발 가이드도 갱신했다. 제품 변경 파일은 위 3개 코드/테스트와 가이드·이 현황 문서 5개다.
-- 검증: build/lint/git diff --check 통과, Frontend 246 pass, Backend 171건 중 152 pass·19 skip·실패/오류 0(기존 Byte Buddy agent 선로드). 실행 중인 5174 재검수에서는 여전히 증상이 보였고 이번 수정 소스의 적용 여부를 확인하지 못했다. 별도 최종 빌드 preview 5185는 기동됐으나 브라우저 접속 시간 초과로 실화면 검증이 막혔으며 해당 임시 프로세스는 종료했다. 수정 후 포커스 보존 성공으로 표시하지 않는다.
+- 검증: build/lint/git diff --check 통과, Frontend 246 pass, Backend 171건 중 152 pass·19 skip·실패/오류 0(기존 Byte Buddy agent 선로드). 실행 중인 5174 재검수에서는 여전히 증상이 보였다. 소스에 임시 DOM 진단 표식을 추가하고 새로고침해도 표식이 없는 것을 확인해 실행 서버가 새 소스를 제공하지 않는 상태를 구분했다. 표식은 확인 직후 제거했다. 별도 최종 빌드 preview 5185는 기동됐으나 브라우저 접속 시간 초과로 실화면 검증이 막혔으며 해당 임시 프로세스는 종료했다. COMMON 개발 서버 재시작과 새 소스 적용 후 검수가 필요하며 수정 후 포커스 보존 성공으로 표시하지 않는다.
 - 기존 승인 범위로 ai-common에 보강 커밋과 PR을 게시하되, 이번에는 최신 소스가 실제 5174에 반영된 후 연속 입력/포커스 확인 전 dev-pm 병합을 보류한다. 로컬 index.lock/FETCH_HEAD 쓰기가 거부되므로 사용자 PC에서 작업 파일을 보존하는 검증용 Git 정리 명령 실행이 필요하다. 기준 로컬/원격 ai-common ea9107289ef741d04af68ac94d3826754554e2fe이며 AGENTS.md·개인 workspace는 보존한다.
 
 ## 메뉴 연속 입력·프로그램 컬럼 분리·폰트 및 정렬 확인 (2026-12-28)
