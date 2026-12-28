@@ -49,10 +49,11 @@ export default function MenuManagePage() {
   const rowsRef = useRef<MenuRecord[]>(menus);
   const programByKey = useMemo(() => new Map(programs.map((program) => [program.PROGRAM_KEY, program])), [programs]);
   const gridMenus = useMemo(() => menus.map((row) => {
-    if (row.PARENT_MENU_KEY) return { ...row, EXECUTION_TYPE: '', DESIGN_TYPE: '' };
+    const programName = programByKey.get(row.PROGRAM_KEY ?? '')?.PROGRAM_NAME ?? '';
+    if (row.PARENT_MENU_KEY) return { ...row, PROGRAM_NAME: programName, EXECUTION_TYPE: '', DESIGN_TYPE: '' };
     const setting = settings.find((item) => item.MENU_ID === row.MENU_KEY);
-    return { ...row, EXECUTION_TYPE: setting?.EXECUTION_TYPE ?? 'INNER', DESIGN_TYPE: setting?.DESIGN_TYPE ?? 'BASEKIT' };
-  }), [menus, settings]);
+    return { ...row, PROGRAM_NAME: programName, EXECUTION_TYPE: setting?.EXECUTION_TYPE ?? 'INNER', DESIGN_TYPE: setting?.DESIGN_TYPE ?? 'BASEKIT' };
+  }), [menus, programByKey, settings]);
 
   useEffect(() => { rowsRef.current = menus; }, [menus]);
 
@@ -102,23 +103,25 @@ export default function MenuManagePage() {
       field: 'MENU_TYPE_CODE', headerName: '유형', width: 96, editor: 'select',
       options: [{ value: 'FOLDER', label: '폴더' }, { value: 'PAGE', label: '화면' }],
       editable: (row, state) => state !== 'DELETED' && !rowsRef.current.some((item) => item.PARENT_MENU_KEY === row.MENU_KEY),
-      onChange: (_row, value) => ({ MENU_TYPE_CODE: String(value), ...(value === 'FOLDER' ? { PROGRAM_KEY: null } : {}) }),
+      onChange: (_row, value) => ({ MENU_TYPE_CODE: String(value), ...(value === 'FOLDER' ? { PROGRAM_KEY: null, PROGRAM_NAME: '' } : {}) }),
     },
     { field: 'SORT_ORDER', headerName: '정렬', width: 70, editor: 'number', inputProps: { min: 0, step: 1 } },
     { field: 'USE_YN', headerName: '사용', width: 68, editor: 'toggle', toggleValues: { on: 'Y', off: 'N', label: '사용 여부' } },
     {
-      field: 'PROGRAM_KEY', headerName: '연결 프로그램', width: 220, editor: 'custom',
+      field: 'PROGRAM_KEY', headerName: '프로그램 KEY', width: 240, editor: 'custom',
       editable: (row, state) => state !== 'DELETED' && row.MENU_TYPE_CODE === 'PAGE',
+      onChange: (_row, value) => ({ PROGRAM_KEY: value ? String(value) : null, PROGRAM_NAME: programByKey.get(String(value ?? ''))?.PROGRAM_NAME ?? '' }),
       renderEditor: ({ row, rowId, value, editable, onChange, onFocus }) => {
         if (row.MENU_TYPE_CODE !== 'PAGE') return <span className="menu-program-unavailable">-</span>;
-        const program = programByKey.get(String(value ?? ''));
         return <div className="menu-program-cell" onFocus={onFocus}>
-          <span className="menu-program-label" title={program ? `${program.PROGRAM_KEY} · ${program.PROGRAM_NAME}` : String(value ?? '')}>
-            {program ? `${program.PROGRAM_KEY} · ${program.PROGRAM_NAME}` : value ? `${String(value)} · 프로그램 조회 안 됨` : '프로그램을 선택하세요'}
-          </span>
+          <span className="menu-program-label" title={String(value ?? '')}>{value ? String(value) : '프로그램을 선택하세요'}</span>
           <button type="button" className="menu-program-lookup" disabled={!editable} onClick={(event) => { event.stopPropagation(); setProgramTarget({ rowId, onChange }); setProgramSearch(emptyProgramSearch); setAppliedProgramSearch(emptyProgramSearch); setSelectedProgramKey(null); }} aria-label="프로그램 검색">검색</button>
         </div>;
       },
+    },
+    {
+      field: 'PROGRAM_NAME', headerName: '프로그램명', width: 190, editor: 'none',
+      renderEditor: ({ row, value }) => <span className="menu-program-label" title={String(value ?? '')}>{row.MENU_TYPE_CODE !== 'PAGE' || !row.PROGRAM_KEY ? '-' : String(value || '프로그램 조회 안 됨')}</span>,
     },
     {
       field: 'EXECUTION_TYPE', headerName: '실행 유형', width: 150, editor: 'select',

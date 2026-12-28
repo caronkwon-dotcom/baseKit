@@ -84,11 +84,11 @@
 .menu-grid-section .ag-cell.tree-grid-editor-cell:has(.basekit-grid-switch)::after { content: none; }
 .menu-grid-guidance { margin: 0 0 8px; color: var(--text-secondary); font-size: 12px; }
 .menu-manage-message { margin: 8px 0 0; color: var(--text-secondary); font-size: 12px; }
-.menu-execution-inherited { display: block; overflow: hidden; color: var(--text-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.menu-execution-inherited { display: block; overflow: hidden; color: var(--text-muted); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
 .menu-manage-page .tree-grid-ag-grid .ag-cell:has(.menu-program-cell)::after { content: none; }
 .menu-program-cell { display: flex; flex: 1 1 auto; align-items: center; gap: 5px; width: 100%; min-width: 0; height: 100%; }
-.menu-program-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: 11px; }
-.menu-program-lookup { flex: 0 0 auto; margin-left: auto; min-height: 22px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-panel); color: var(--text-primary); padding: 0 6px; font: inherit; font-size: 10px; cursor: pointer; }
+.menu-program-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: inherit; }
+.menu-program-lookup { flex: 0 0 auto; margin-left: auto; min-height: 22px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--surface-panel); color: var(--text-primary); padding: 0 6px; font: inherit; font-size: 11px; cursor: pointer; }
 .menu-program-lookup:hover:not(:disabled) { border-color: var(--brand-primary); color: var(--brand-primary); }
 .menu-program-lookup:disabled { color: var(--text-muted); cursor: default; }
 .menu-program-unavailable { color: var(--text-muted); text-align: center; }

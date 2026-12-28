@@ -1,5 +1,16 @@
 # BaseKit 현재 상태와 WBS
 
+## 메뉴 연속 입력·프로그램 컬럼 분리·폰트 및 정렬 확인 (2026-12-28)
+
+- 하위 추가 후 한 글자만 입력되는 원인: 행 상태/선택 콜백이 바뀔 때 columnDefs 안의 익명 cellRenderer 함수도 바뀌었다. AG Grid React가 서로 다른 컴포넌트로 처리할 수 있는 구조를 확인하고 TreeDataGridCellRenderers.tsx에 메뉴명/일반 셀/상태 렌더러를 고정 컴포넌트로 분리했다. 최신 row와 콜백은 cellRendererParams로 전달한다. 내부 행 ID·계층·변경 집합 계약은 유지한다.
+- 프로그램 KEY(우측 검색 버튼)와 프로그램명을 별도 텍스트 컬럼으로 표시한다. 검색 선택 시 두 값을 갱신하고 폴더 전환 시 둘 다 비운다. PROGRAM_NAME은 화면 파생 값이며 서버 저장 payload에는 포함하지 않는다. 메뉴 API/DB 스키마는 변경하지 않았다.
+- 일반/Tree Grid 테마는 모두 12px이나 Tree 상시 입력·프로그램 표시 11px, 상속 안내 10px가 별도 적용돼 작게 보이는 차이가 있었다. Tree 입력과 메뉴 셀 값은 테마 폰트를 상속하도록 보정하고 셀 검색 버튼은 공통 버튼 기준 11px로 맞췄다. 공통 Grid 전체의 입력 CSS는 변경하지 않았다.
+- 데이터 출처 분석: 메뉴관리 목록은 /api/core/menus → BSYMENU DB 조회다. 상단/사이드 메뉴는 sidebarMenuSource.ts의 VITE_SIDEBAR_MENU_SOURCE로 별도 선택하며 기본 STATIC(메타 JSON+모듈 메뉴)이다. 저장소 common/dev-pm 설정에 DB 지정은 없으며 외부 실행 환경의 override 여부는 별도 확인 대상이다. 이번 작업은 메뉴 소스를 DB로 전환하지 않았다.
+- 정렬은 CHAR가 아닌 숫자다. SQL 정의 SORT_ORDER INTEGER와 부모별 ORDER BY, Tree Number 비교 및 DB 런타임 변환기의 숫자 비교를 확인했다. 같은 부모의 2/10/100과 동일값 KEY 순서에 대한 회귀를 추가했고 표시 버튼에 현재 오름/내림 방향과 형제 정렬 설명을 보완했다. 전체 트리 행 숫자가 단순 오름차순으로 나열되는 규칙은 아니다.
+- 변경 파일: MenuManagePage.tsx(컬럼/파생 이름), menuManage.css(텍스트 폰트), TreeDataGrid.tsx(고정 렌더러 연결/정렬 방향 안내), TreeDataGridCellRenderers.tsx(신규), treeDataGrid.css(입력 폰트 상속), menu-manage-selection.test.mjs(분리/표시 이름의 API 제외), treeDataGridModel.test.mjs(숫자 정렬), tree-data-grid-editing.test.mjs(신규 연속 입력/렌더러 식별자), 개발 가이드와 이 현황 문서. 직전 PR #76 범위 및 사용자 AGENTS.md·workspace 변경은 보존한다.
+- 검증: build/lint/git diff --check 통과, Frontend 246 pass. 신규 하위 행의 한글/영문/숫자 누적 값과 렌더러 식별자 유지 및 부모 KEY 보존을 검증했다. 이는 단위 회귀이며 실제 브라우저의 IME·포커스 검수와 구분한다. Backend 171건 중 152 pass·19 skip·실패/오류 0(기존 Byte Buddy agent 선로드). 폰트 보정 후 최종 build/lint도 통과했다.
+- 원격 제품 기준은 PR #76의 f0048283a9c7ae646c8b093580d7d3376684815e, 로컬 ai-common HEAD는 4af9d77843453fc0aceb49da25221f1b82ac61f7로 직전 원격 반영/로컬 정리를 구분한다. 공유 Git 쓰기 제한 때문에 원격 게시와 로컬 HEAD/index 갱신은 별도다. 기존 메뉴 UI 통합 승인 범위로 후속 게시하며 결과/SHA는 후속 PR에 남긴다. 다음 검수는 최신 dev-pm에서 하위 추가 후 연속 입력·한글 조합, 프로그램 분리/검색 선택, 폰트와 형제 숫자 정렬을 확인하는 것이다.
+
 ## 메뉴 연결 프로그램 텍스트·검색 정렬 및 상위 메뉴 열 숨김 (2026-12-28)
 
 - 사용자 검수 요청에 따라 연결 프로그램은 KEY·이름 텍스트와 우측 고정 검색 버튼으로 정리했다. 기존 값은 span 텍스트였으나 커스텀 편집 셀 프레임 때문에 입력창처럼 보였다. menuManage.css에서 해당 셀 ::after를 제거하고 전체 너비 flex/버튼 margin-left:auto를 적용했다. 기존 검색 모달 선택·저장 흐름과 삭제 행의 비활성화는 유지한다.

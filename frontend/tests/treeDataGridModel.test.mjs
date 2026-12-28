@@ -26,6 +26,18 @@ test('sorts siblings without changing parent-child placement', () => {
   assert.equal(descending.find((row) => row.id === 'child-b').depth, 2);
 });
 
+test('numeric sibling order handles 2, 10 and 100 even when supplied as strings', () => {
+  const numericRows = [
+    { id: 'root', parentId: '', type: 'FOLDER', name: 'Root', order: 100 },
+    { id: 'ten', parentId: 'root', type: 'LEAF', name: 'Ten', order: '10' },
+    { id: 'hundred', parentId: 'root', type: 'LEAF', name: 'Hundred', order: '100' },
+    { id: 'two-b', parentId: 'root', type: 'LEAF', name: 'Two B', order: 2 },
+    { id: 'two-a', parentId: 'root', type: 'LEAF', name: 'Two A', order: '2' },
+  ];
+  assert.deepEqual(flattenTreeRows(numericRows, fields, new Set(['root'])).map(row => row.id), ['root', 'two-a', 'two-b', 'ten', 'hundred']);
+  assert.deepEqual(flattenTreeRows(numericRows, fields, new Set(['root']), 'DESC').map(row => row.id), ['root', 'hundred', 'ten', 'two-b', 'two-a']);
+});
+
 test('filters by name or identifier and includes ancestor path expanded', () => {
   const filter = filterTreeNodeIds(rows, fields, 'needle');
   assert.deepEqual([...filter.visibleIds].sort(), ['child-b', 'leaf-b', 'root-b']);
