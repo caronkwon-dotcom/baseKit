@@ -2,9 +2,24 @@
 
 ## 구현 범위
 
-`시스템관리 → 사용자관리`(`/system/users`)에서 검색·초기화, 등록·수정·논리 삭제, 복수 역할 배정, 비밀번호 초기화, 잠금 해제, 강제 로그아웃을 제공한다. 사용자관리 상단의 로그인으로 서버 세션을 시작한다. 회원가입 화면/API는 없다.
+`시스템관리 → 사용자관리`(`/system/users`)에서 검색·초기화, 등록·수정·논리 삭제, 복수 역할 배정, 비밀번호 초기화, 잠금 해제, 강제 로그아웃을 제공한다. 앱 Top 우측 로그인으로 서버 세션을 시작한다. 로그인 후에는 실제 사용자명/로그인 ID와 로그아웃을 표시하며 해당 계정 버튼을 누르면 서버 세션을 종료한다. 옆 열쇠 버튼은 본인 비밀번호 변경이다. 사용자관리 안의 중복 로그인은 제거했다. 독립 창도 같은 계정 컨트롤을 사용한다. 회원가입 화면/API는 없다.
 
-**시스템 관리자와 업무 역할은 별개다.** SYSTEM_ADMIN_YN은 계정관리 조치 자격이다. 시스템 관리자라도 업무 메뉴·프로그램 권한을 자동으로 받지 않는다. 현재 메뉴/앱 상단의 `PM 검수 admin`은 기존 데모 표시이며 실제 로그인 사용자가 아니다. 전체 메뉴의 사용자별 DB 권한 전환은 다음 단계다. 상세 정책은 [ADR 046](decisions/046-user-accounts-and-server-sessions.md)을 따른다.
+**시스템 관리자와 업무 역할은 별개다.** SYSTEM_ADMIN_YN은 계정관리 조치 자격이다. 시스템 관리자라도 업무 메뉴·프로그램 권한을 자동으로 받지 않는다. 기존 Top의 `PM 검수 admin` 데모 표시는 실제 서버 세션 사용자 표시로 교체했다. 전체 메뉴의 사용자별 DB 권한 전환은 다음 단계다. 상세 정책은 [ADR 046](decisions/046-user-accounts-and-server-sessions.md)을 따른다.
+
+### 로그인 연결 오류 확인
+
+인증 API는 `/api/auth/session`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/password`다. Vite 설정의 `/api/auth` 프록시가 `/api/core`와 같은 백엔드를 가리켜야 한다. 이 경로가 빠져 로그인 전에 세션 조회가 Vite HTML/404를 받는 결함을 수정했다. 비밀번호를 바꾸거나 계정을 다시 만들기 전에 이 연결부터 확인한다. 설정 변경 후 프런트 서버도 재시작한다.
+
+| 검수 환경 | 프런트 실행 | 백엔드 기본 포트 | 백엔드 실행 |
+|---|---|---|---|
+| COMMON | `npm run dev:common` / 5174 | 8081 | `npm run backend:run:local` |
+| dev-pm | `npm run dev:dev-pm` / 5173 | 8080 | `npm run backend:run` |
+
+외부 BASEKIT_BACKEND_URL이 있으면 프런트 설정을 재정의한다. 한 환경의 프런트와 다른 환경의 백엔드를 임의로 섞거나 다른 서버로 자동 재시도하지 않는다. dev-pm 로컬 HTTP에서는 서버 실행 터미널에 `BASEKIT_SESSION_COOKIE_SECURE=false`를 지정한다. 실제 운영 HTTPS의 Secure 기본값은 유지한다.
+
+- `/api/auth/session`은 로그인 전에도 `SUCCESS=true`, `DATA.AUTHENTICATED=false`와 CSRF 정보를 반환해야 한다. HTML/404는 API 연결 문제이고, 502/503/504는 백엔드 연결 문제다.
+- 401 로그인 오류는 계정·비밀번호·사용·잠금 상태를 확인한다. bootstrap 변수는 기존 관리자 비밀번호를 재설정하지 않는다.
+- Top과 사용자관리는 AccountProvider의 세션을 함께 사용한다. 로그아웃/401 후에는 사용자 목록을 숨기고 오래된 조회 응답이 이전 계정 데이터를 다시 표시하지 못하게 한다.
 
 ## 1. DB 생성과 최초 관리자
 
@@ -84,7 +99,12 @@ common 프로필 포트는 기존 **8081**을 유지한다. `npm run dev:common`
 | 파일 | 역할·연결 |
 |---|---|
 | frontend/meta/programs.json, actions.json | 기존 USER_MGMT 경로 유지, 초기화/잠금 해제/강제 로그아웃 Action 추가. 역할 자동 허용은 추가하지 않음 |
-| frontend/src/pages/UserManagePage.tsx | Mock을 DB API로 교체, 공통 검색/Grid/폼/메시지, 로그인·본인 비밀번호 변경 |
+| frontend/src/pages/UserManagePage.tsx | DB 공통 검색/Grid/계정관리 폼/메시지. Top 공유 세션 사용, 페이지 중복 인증 UI 제거 |
+| frontend/src/features/auth/AccountProvider.tsx, accountContext.ts | 앱 전역의 실제 세션·로그인·강제 비밀번호 변경·로그아웃과 만료 동기화 |
+| frontend/src/features/auth/AccountControls.tsx | Top의 실제 사용자명/ID 클릭 로그아웃과 비밀번호 변경 버튼 |
+| frontend/src/components/Header.tsx, main.tsx, layouts/standalone/StandaloneShell.tsx | 공통/독립 창 계정 컨트롤과 루트 provider 연결 |
+| frontend/src/styles.css | 기존 Top 안에서 계정 버튼의 공통 색/크기/정렬만 보정 |
+| frontend/vite.config.ts | 누락됐던 /api/auth를 환경별 기존 백엔드 프록시에 연결 |
 | frontend/src/services/accountApi.ts | 사용자/인증 DTO, same-origin 세션 쿠키, 매 변경 요청 전 CSRF 토큰 조회, 응답 오류 처리 |
 | frontend/src/services/roleApi.ts | 기존 역할 API의 요청을 동일 CSRF 클라이언트로 연결 |
 | frontend/src/components/common/ProgramDataGrid.tsx | 선택형 actionPermission으로 실행 중 권한을 전달받음. 기존 화면의 정적 권한 기본값 보존 |
@@ -103,6 +123,8 @@ common 프로필 포트는 기존 **8081**을 유지한다. `npm run dev:common`
 | backend/.../DocumentNumberMigrationTest.java | 기존 V32 재실행 검증 유지, 최종 migration 버전 V33으로 갱신 |
 | backend/src/test/.../LlmFileTestControllerTest.java, StandardDesignLlmControllerTest.java, HealthControllerTest.java | 기존 컨트롤러 단독 테스트에서 새 라이브러리의 자동 기본 보안 필터를 제외. 새 계정 보안은 실제 앱 컨텍스트의 통합 테스트로 별도 검증 |
 | frontend/tests/account-api.test.mjs | CSRF 순서·쿠키·payload·필터 인코딩·오류 처리 회귀 |
+| frontend/tests/auth-proxy.test.mjs | COMMON/dev-pm 프록시 설정 및 실제 Vite→검수 백엔드의 쿠키/CSRF/로그인/로그아웃 전달 |
+| frontend/tests/shell-account.test.mjs | Top 실제 계정·로그아웃, 공유 세션/강제 변경, 오래된 응답 차단·로그아웃 즉시 목록 숨김 |
 | frontend/src/features/manuals/defaultManuals.ts | 사용자관리 아이콘의 기본 사용/개발 MD 등록. 기존 서버 문서가 있으면 우선 |
 | frontend/src/features/manuals/defaults/USER_MGMT.USER.md | 운영자용 사용 매뉴얼 |
 | docs/decisions/046-user-accounts-and-server-sessions.md | 확정 정책과 단계 경계 |

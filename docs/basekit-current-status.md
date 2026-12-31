@@ -1,5 +1,16 @@
 # BaseKit 현재 상태와 WBS
 
+## Top 실제 계정·로그아웃 통합과 인증 프록시 누락 보정 (2026-12-31)
+
+- 사용자 검수에서 페이지 옆 로그인과 Top의 데모 admin 표시가 달랐고, bootstrap 실행 후에도 로그인이 일반 오류로 실패했다. 원인은 Vite 프록시에 `/api/auth`가 없어서 세션 조회/로그인 요청이 백엔드로 전달되지 않는 결함이었다. `/api/core`와 같은 환경별 backendUrl에 `/api/auth`를 추가했다. COMMON 5174→8081, dev-pm 5173→8080의 기존 포트 기준은 유지하며 다른 서버로 자동 우회하지 않는다.
+- AccountProvider/accountContext를 앱 루트에 연결했다. Top Header와 독립 창은 공통 AccountControls로 실제 사용자명/ID와 클릭 로그아웃을 제공하고, 열쇠 버튼에서 본인 비밀번호를 변경한다. 기존 PM 검수/admin 고정 표시 및 UserManagePage 안의 중복 로그인·로그아웃·비밀번호 변경 UI를 제거했다. 사용자관리 CRUD와 초기화 기능은 유지하며 동일 세션을 구독한다. 로그인 완료 시 메뉴권한을 자동 부여하는 처리는 추가하지 않았다.
+- 로그아웃/사용자 변경 시 User Grid를 즉시 숨기고 요청 버전으로 이전 조회 응답의 재표시를 차단한다. API 401은 공통 세션 갱신으로 전달한다. 프록시 HTML/404, 백엔드 502/503/504, 네트워크 실패를 구분해 메시지를 표시하며 실제 비밀번호/토큰을 오류에 포함하지 않는다. 기존 인증 API·DB·V33 migration은 변경하지 않았다.
+- 변경 파일: frontend/vite.config.ts(인증 프록시), main.tsx(공통 provider), components/Header.tsx 및 layouts/standalone/StandaloneShell.tsx(Top 계정), features/auth/AccountProvider.tsx·accountContext.ts·AccountControls.tsx(신규 공통 세션/폼/계정 컨트롤), pages/UserManagePage.tsx(세션 공유/중복 UI 제거/조회 취소), services/accountApi.ts(오류 분류/만료 알림), styles.css(계정 버튼 정렬/긴 이름 생략). account-api.test.mjs 확장 및 auth-proxy.test.mjs/shell-account.test.mjs를 추가했고 ADR 046·사용자관리 가이드/기본 매뉴얼도 일치시켰다.
+- 검증: Frontend 259 pass, Backend 전체 183건 중 164 pass·19 skip·실패/오류 0. build/lint/diff check 통과. 실제 Vite 서버와 별도 검수 HTTP 백엔드로 session/login/logout 경로·쿠키·CSRF 헤더·form 전달을 검증했다. 컴포넌트 회귀에서는 Top 실제 사용자/로그아웃, 강제 변경, 세션 만료 재조회, 늦은 응답 무시와 로그아웃 즉시 Grid 숨김을 확인했다. 이는 사용자 실계정 인증 성공과 구분한다.
+- 실브라우저에서 기존 5174 페이지의 오래된 데모 admin과 Failed to fetch를 확인했다. 새로고침에서는 연결 거부가 발생했다. COMMON Vite를 별도 기동해 ready까지 확인했으나 브라우저 환경에서는 재접속되지 않아 실화면 보정/실계정 로그인·로그아웃 검수 성공으로 표시하지 않는다. 해당 검수용 프로세스는 종료했다. 실제 비밀번호 입력·변경, 잠금 해제·DB 계정 재생성은 하지 않았다.
+- 기준 ai-common dd0d975625d87706a31fc8fe238c3d8716ff3933. 기존 사용자 AGENTS.md·개인 workspace는 보존한다. 이전 기능은 PR #78 / dev-pm 27503070a2b2efcc435f9c6600482e343d0e2d55로 통합된 것을 확인했고 로컬 COMMON도 dd0d975까지 정리된 상태다. 이번 보정은 앞서 승인한 사용자관리 게시·dev-pm에서 검수하는 흐름으로 후속 게시하며 원격 결과와 로컬 Git 쓰기 제한은 PR/완료 보고에서 구분한다. workroom CURRENT는 과거 recovery 작업이므로 현재 사용자 지시와 구분하고, 쓰기 권한 밖인 workroom을 임의 다른 경로에 대신 만들지 않는다.
+- 다음 검수: 보정본으로 사용자 PC의 프런트 서버를 재시작한다. dev-pm은 5173/8080, COMMON은 5174/8081로 맞춘 후 Top 로그인→실제 ID 표시→ID 클릭 로그아웃→사용자 목록 즉시 숨김→재로그인·본인 비밀번호 변경을 확인한다. `/api/auth/session`의 JSON 응답 확인 전 계정이나 비밀번호를 다시 초기화하지 않는다.
+
 ## 사용자관리·계정 DB·서버 세션 (2026-12-31, 로컬 구현 / PostgreSQL 적용 대기)
 
 - 통합 승인 갱신: 사용자가 사용자관리와 앞선 트리 수정의 ai-common 게시 및 dev-pm 병합 후 검수를 지시했다. 이전 로컬 전용/트리 실화면 검수 전 병합 보류 지시 대신 이 승인을 적용한다. AGENTS.md·개인 workspace는 게시 대상에서 제외한다. 로컬 Git index.lock 쓰기는 계속 거부돼 GitHub 연결 도구로 작업 branch에 게시하고 기존 PR #78로 통합하며, 원격 성공과 로컬 HEAD/index 미동기화를 별도로 보고한다. PostgreSQL 적용 및 실서버 검수 대기는 유지한다.
