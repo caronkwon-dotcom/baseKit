@@ -1,5 +1,21 @@
 # BaseKit 현재 상태와 WBS
 
+## 사용자관리·계정 DB·서버 세션 (2026-12-31, 로컬 구현 / PostgreSQL 적용 대기)
+
+- 통합 승인 갱신: 사용자가 사용자관리와 앞선 트리 수정의 ai-common 게시 및 dev-pm 병합 후 검수를 지시했다. 이전 로컬 전용/트리 실화면 검수 전 병합 보류 지시 대신 이 승인을 적용한다. AGENTS.md·개인 workspace는 게시 대상에서 제외한다. 로컬 Git index.lock 쓰기는 계속 거부돼 GitHub 연결 도구로 작업 branch에 게시하고 기존 PR #78로 통합하며, 원격 성공과 로컬 HEAD/index 미동기화를 별도로 보고한다. PostgreSQL 적용 및 실서버 검수 대기는 유지한다.
+
+- 사용자 승인: 공통 표준의 사용자관리와 DB 생성, 회원가입 없는 로그인/서버 세션, 최초 관리자 환경변수 생성. 추가 결정은 시스템 관리자도 업무 메뉴·프로그램 권한을 별도로 부여받는 것이다. SYSTEM_ADMIN_YN과 BSYUSERROLE을 분리했고 bootstrap은 Role/Program/ButtonGroup 허용을 자동 생성하지 않는다. 기존 정적 ADMIN 시드/데모 메뉴는 유지했으며 전체 권한 적용 완료로 표시하지 않는다.
+- Mock UserManagePage를 DB API 기반 읽기 Grid + 공통 등록/수정 FormModal로 교체했다. 검색/초기화, 복수 역할, 변경주기, 오류/잠금 상태, 비밀번호 초기화, 잠금 해제, 강제 로그아웃과 로그인/본인 비밀번호 변경을 제공한다. PageHeader/SearchPanel/BaseKitDataGrid/ActionButton/BaseKitMessage와 기존 standard-grid/single-grid CSS를 재사용하며 화면 전용 CSS를 추가하지 않았다. Grid 타이틀/건수 좌측, 버튼 우측, Alert 하단 공통 영역이다.
+- V33은 BSYUSER/BSYUSERROLE/BSYUSERAUDIT와 관리자 동시 변경 보호용 BSYUSERGUARD를 생성한다. LOGIN_ID 정규화/고유성·논리 삭제 후 재사용 금지, 개인정보 컬럼 COMMENT를 정의했다. 기존 메뉴/프로그램 DB 시드나 소유권을 변경하지 않는다. `basekit` 소유자 확인 쿼리는 가이드에 포함했다.
+- Spring Security + Bouncy Castle Argon2id, 서버 HttpSession(유휴 30분/쿠키 전용/HttpOnly/SameSite/운영 Secure), 로그인 세션 ID 회전, CSRF, 초기 비밀번호 변경, 오류 5회 잠금, 버전 기반 기존 세션 거절을 구현했다. 사용자/인증/역할 API만 새 정책을 적용하며 다른 기존 엔드포인트/Principal 계약을 변경하지 않는다. 사용자관리의 관리자 자격 검사는 이번 계정관리 범위이고 `ROLE × PROGRAM × ACTION_CODE` 전체 집행/DB 메뉴 필터링은 다음 단계다. 역할 API는 로그인한 시스템 관리자만 사용하며 roleApi도 CSRF 요청으로 연결했다.
+- 마지막 사용 가능한 시스템 관리자 삭제·미사용·자격 해제 차단, 계정 보안 이벤트 기록, 미사용 Role 기존 배정 보존을 검증했다. 개인정보 열람 로그·실제 마스킹은 미구현이며 분류 정의만 완료했다. RESET/UNLOCK은 구분하며 초기화가 잠금을 자동 해제하지 않는다.
+- 문서: [ADR 046](decisions/046-user-accounts-and-server-sessions.md), [사용자관리 개발·운영 가이드](dev-guide-user-management.md)에 파일별 설명·개인정보 정의·실행/소유자/검수 순서와 단계 경계를 기록했다. USER_MGMT 기본 사용/개발 MD를 아이콘의 기존 defaultManuals 등록 방식에 연결했다. 기존 매뉴얼 서버 권한을 우회하지 않으며 문서센터는 docs를 자동 수집한다.
+- 검증: 전체 backend:test 183건 중 164 pass/19 skip/실패·오류 0, Frontend 250 pass, build/lint/diff check 통과. 보안 추가에 따른 기존 MVC 단독 테스트 3개의 자동 기본 필터 영향을 분리했고, 사용자 보안은 실제 앱 SecurityFilterChain을 통과하는 통합 테스트 12건으로 검증한다. 마지막 guard 변경 후 UserAccountIntegrationTest 12건 + DocumentNumberMigrationTest 1건, 합계 13건 표적 회귀도 통과했고 V33 H2 전체 migration·단일 guard 행 생성을 확인했다. 문서 연결 후 최종 build/lint 및 Frontend 250건도 재통과했다. 기존 xlsx/bundle 크기 경고는 유지된다.
+- 실제 UI: 5174 `/baseKit/#/system/users`에서 새 사용자 목록/검색/Grid/하단 메시지 및 로그인 팝업을 열어 확인했다. 새 인증 API를 제공하는 실서버 로그인은 확인하지 못했다. PostgreSQL 127.0.0.1:5432 접속은 3초 timeout으로 소유자/적용 여부 확인 불가였으며 실제 PostgreSQL DB 생성 완료로 보고하지 않는다. 관리자 환경변수 설정 후 COMMON 8081 재기동과 V33/소유자 조회, 최초 비밀번호 변경/재로그인/계정 조치 실화면 검수가 필요하다.
+- 작업 기준: C:\dev\baseKit-work\common / ai-common / HEAD efb92c123897b267a67b8fd54590f3b1b7432a96. 기존 AGENTS.md와 개인 workspace 변경을 보존했다. fetch는 공유 FETCH_HEAD 쓰기 거부로 실패했고 작업 branch 동기화/commit/push/PR/merge는 수행하지 않았다. GitHub 비교에서 dev-pm과 공통 merge-base ea9107289ef741d04af68ac94d3826754554e2fe 이후 이력 차이를 확인했으며 이번 신규 기능을 dev-pm 반영으로 표시하지 않는다.
+- workroom CURRENT.md는 과거 BK-COMMON-RECOVERY-001을 가리켜 현재 채팅의 사용자관리 승인과 구분했다. 지정 workroom은 쓰기 허용 경로 밖이므로 task/report를 임의 다른 경로에 생성하지 않았다. 제품 문서는 승인된 정책과 구현 현황이며 미승인 workroom 설계서를 제품에 옮긴 것이 아니다.
+- 다음 작업: 가이드 1절대로 사용자 PC에서 DB 소유자를 점검하고 bootstrap 환경변수로 COMMON 서버를 재기동한다. 실서버 최초 로그인/비밀번호 변경/계정 CRUD/초기화/잠금/강제 로그아웃을 검수한 뒤 별도 승인 범위에서 DB 메뉴·프로그램·Action 권한을 연결한다. SD-lite 작업은 이번 범위에 포함하지 않았다.
+
 ## Tree Grid 포커스 이탈 재현·열 정의 안정화 (2026-12-28, 실화면 검증 대기)
 
 - 사용자 재검수에서 기존 문제가 지속됐다. 5174 메뉴관리에서 시스템관리 하위 행을 추가하고 pressSequentially('abc')를 수행한 결과 값은 a, document.activeElement는 INPUT이 아닌 DIV로 바뀌는 것을 실제 재현했다. 각 검수용 행은 변경취소했고 서버 저장은 하지 않았다. 이전 PR #77의 렌더러 식별자 검사만으로 포커스 보존을 보장할 수 없었다.
