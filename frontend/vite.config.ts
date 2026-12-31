@@ -181,6 +181,7 @@ export default defineConfig(({ mode }) => {
       host: mode === 'common' ? '127.0.0.1' : '0.0.0.0',
       allowedHosts: ['.app.github.dev'],
       proxy: {
+        '/api/auth': backendUrl,
         '/api/health': backendUrl,
         '/api/core': backendUrl,
         '/api/standard-design': backendUrl,

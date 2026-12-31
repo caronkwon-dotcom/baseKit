@@ -46,3 +46,31 @@ test('401 and field errors preserve status for clearing private UI state without
     await assert.rejects(() => accountRequest('/api/core/users'), /EMAIL: 형식 오류/);
   } finally { globalThis.fetch = original; }
 });
+
+test('Vite HTML fallback and missing auth route report proxy configuration instead of a generic login error', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response('<!doctype html><div id="root"></div>', { headers: { 'Content-Type': 'text/html' } });
+    await assert.rejects(() => accountApi.session(), error => error instanceof AccountRequestError && error.status === 502 && error.message.includes('/api/auth'));
+    globalThis.fetch = async () => new Response('Not found', { status: 404 });
+    await assert.rejects(() => accountApi.session(), /인증 API를 찾지 못했습니다/);
+    globalThis.fetch = async () => new Response('proxy connection refused', { status: 502 });
+    await assert.rejects(() => accountApi.session(), /8080\/8081/);
+    globalThis.fetch = async () => { throw new TypeError('network failed'); };
+    await assert.rejects(() => accountApi.session(), error => error instanceof AccountRequestError && error.status === 0);
+  } finally { globalThis.fetch = original; }
+});
+
+test('an expired protected request notifies the shared shell but incorrect login does not expire another session', async () => {
+  const originalFetch = globalThis.fetch, originalWindow = globalThis.window;
+  const events = [];
+  globalThis.window = { dispatchEvent: event => events.push(event.type) };
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({ MESSAGE: '세션 만료' }), { status: 401 });
+    await assert.rejects(() => userApi.find('', '', ''), AccountRequestError);
+    assert.deepEqual(events, ['basekit:account-session-invalidated']);
+    globalThis.fetch = async path => path === '/api/auth/session' ? ok(token) : new Response(JSON.stringify({ MESSAGE: '로그인 실패' }), { status: 401 });
+    await assert.rejects(() => accountApi.login('tester', 'test-only-credential'), /로그인 실패/);
+    assert.equal(events.length, 1);
+  } finally { globalThis.fetch = originalFetch; if (originalWindow === undefined) delete globalThis.window; else globalThis.window = originalWindow; }
+});

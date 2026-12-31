@@ -151,6 +151,13 @@ button {
   gap: 10px;
 }
 
+.account-controls { display: flex; flex-shrink: 0; align-items: center; gap: 6px; margin-left: auto; }
+.account-control { max-width: 280px; flex-shrink: 0; border: 0; border-radius: 5px; background: transparent; color: var(--text-primary); padding: 5px 7px; font: inherit; cursor: pointer; white-space: nowrap; }
+.account-control > strong, .account-control > span:first-child { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+.account-control:hover:not(:disabled) { background: var(--surface-muted); }
+.account-control:disabled { cursor: default; opacity: .65; }
+.standalone-shell__header > .account-control { margin-left: auto; }
+
 .notification-button {
   position: relative;
   display: grid;

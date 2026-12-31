@@ -27,13 +27,22 @@ export class AccountRequestError extends Error {
   status: number;
   constructor(message: string, status: number) { super(message); this.status = status; }
 }
-async function readResponse<T>(response: Response): Promise<T> {
+async function readResponse<T>(response: Response, path: string): Promise<T> {
+  const authentication = path.startsWith('/api/auth/');
   if (!response.ok) {
     const body = await response.json().catch(() => ({})) as { MESSAGE?: string; FIELD_ERRORS?: { FIELD_NAME: string; MESSAGE: string }[] };
-    throw new AccountRequestError(body.FIELD_ERRORS?.map(f => `${f.FIELD_NAME}: ${f.MESSAGE}`).join(', ') || body.MESSAGE || '요청을 처리하지 못했습니다.', response.status);
+    if (response.status === 401 && !authentication && typeof window !== 'undefined')
+      window.dispatchEvent(new Event('basekit:account-session-invalidated'));
+    const fallback = [502, 503, 504].includes(response.status) ? '백엔드 서버에 연결하지 못했습니다. 현재 프런트의 백엔드 포트(8080/8081)와 서버 실행 상태를 확인해 주세요.'
+      : authentication && response.status === 404 ? '인증 API를 찾지 못했습니다. 최신 백엔드 실행 여부와 /api/auth 프록시 설정을 확인해 주세요.'
+        : `요청을 처리하지 못했습니다. (HTTP ${response.status})`;
+    throw new AccountRequestError(body.FIELD_ERRORS?.map(f => `${f.FIELD_NAME}: ${f.MESSAGE}`).join(', ') || body.MESSAGE || fallback, response.status);
   }
   if (response.status === 204) return undefined as T;
-  return ((await response.json()) as { DATA: T }).DATA;
+  const body = await response.json().catch(() => null) as { SUCCESS?: boolean; DATA?: T } | null;
+  if (!body || body.SUCCESS !== true || !Object.hasOwn(body, 'DATA'))
+    throw new AccountRequestError(authentication ? '인증 서버 대신 잘못된 응답을 받았습니다. /api/auth 프록시 설정과 백엔드 포트를 확인하고 프런트 서버를 재시작해 주세요.' : '서버 응답 형식이 올바르지 않습니다.', 502);
+  return body.DATA as T;
 }
 export async function accountRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -42,7 +51,10 @@ export async function accountRequest<T>(path: string, init: RequestInit = {}): P
     const session = await accountApi.session();
     headers.set(session.CSRF_HEADER, session.CSRF_TOKEN);
   }
-  return readResponse<T>(await fetch(path, { ...init, headers, credentials: 'same-origin', cache: 'no-store' }));
+  let response: Response;
+  try { response = await fetch(path, { ...init, headers, credentials: 'same-origin', cache: 'no-store' }); }
+  catch { throw new AccountRequestError('서버에 연결하지 못했습니다. 네트워크와 프런트·백엔드 실행 상태를 확인해 주세요.', 0); }
+  return readResponse<T>(response, path);
 }
 const json = (method: string, value?: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: value === undefined ? undefined : JSON.stringify(value) });
 export const accountApi = {
