@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { AgGridReact } from 'ag-grid-react';
-import { AllCommunityModule, themeQuartz, type CellClassParams, type ColDef, type GridApi } from 'ag-grid-community';
+import { AllCommunityModule, themeQuartz, type CellClassParams, type ColDef, type GetRowIdParams, type GridApi, type GridReadyEvent, type PostSortRowsParams, type RowClassParams, type RowClickedEvent } from 'ag-grid-community';
 import ActionButton from '../common/ActionButton';
 import SearchPanel from '../common/SearchPanel';
 import { COMMON_ACTIONS } from '../../constants/actionCodes';
@@ -75,6 +75,12 @@ const gridTheme = themeQuartz.withParams({
   backgroundColor: 'var(--surface-panel)', foregroundColor: 'var(--text-primary)',
   headerBackgroundColor: 'var(--surface-muted)', borderColor: 'var(--border-default)', accentColor: 'var(--brand-primary)',
 });
+const gridModules = [AllCommunityModule];
+const defaultTreeColDef = { resizable: true };
+function getTreeRowId<T>(params: GetRowIdParams<TreeViewRow<T>>) { return params.data.__GRID_ROW_ID; }
+function restoreTreeOrder<T>(params: PostSortRowsParams<TreeViewRow<T>>) {
+  params.nodes.sort((left, right) => (left.data?.__TREE_ORDER ?? 0) - (right.data?.__TREE_ORDER ?? 0));
+}
 
 const newId = () => `TREE_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`.toUpperCase();
 const rowValue = <T extends Record<string, unknown>>(row: T) => {
@@ -92,6 +98,8 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
   const state = useTreeDataGridState(initialRows, stableGetKey);
   const { trackedRows, rows, changeSet, dirty, addRow, updateField, updateRow, removeRows, cancel, accept, getState } = state;
   const apiRef = useRef<GridApi<TreeViewRow<T>> | null>(null);
+  const rowSelectionHandler = useRef(onRowSelect);
+  useLayoutEffect(() => { rowSelectionHandler.current = onRowSelect; }, [onRowSelect]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const nodeKey = useCallback((row: T) => stableGetKey(row) || String((row as Record<string, unknown>).__GRID_ROW_ID ?? ''), [stableGetKey]);
   const previousInitialRows = useRef(initialRows);
@@ -133,10 +141,11 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
     return next;
   }), []);
   const isEditable = useCallback((column: TreeDataGridColumn<T>, row: TreeViewRow<T>) => {
-    const rowState = getState(row.__GRID_ROW_ID);
+    // The rendered row carries current state; a changing state-map callback must not rebuild columns.
+    const rowState = row.__TREE_STATE as GridRowState;
     if (rowState === 'DELETED' || column.editor === 'none') return false;
     return typeof column.editable === 'function' ? column.editable(rowValue(row), rowState) : column.editable ?? true;
-  }, [getState]);
+  }, []);
   const setColumnValue = useCallback((column: TreeDataGridColumn<T>, row: TreeViewRow<T>, value: unknown) => {
     if (column.onChange) updateRow(row.__GRID_ROW_ID, (current) => column.onChange!(current, value));
     else updateField(row.__GRID_ROW_ID, column.field, value);
@@ -144,8 +153,14 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
   }, [fields.parentIdField, updateField, updateRow]);
   const selectRow = useCallback((row: TreeViewRow<T> | null) => {
     setSelectedId(row?.__GRID_ROW_ID ?? null);
-    onRowSelect?.(row ? rowValue(row) : null);
-  }, [onRowSelect]);
+    rowSelectionHandler.current?.(row ? rowValue(row) : null);
+  }, []);
+  const onGridReady = useCallback((event: GridReadyEvent<TreeViewRow<T>>) => { apiRef.current = event.api; }, []);
+  const onRowClicked = useCallback((event: RowClickedEvent<TreeViewRow<T>>) => { if (event.data) selectRow(event.data); }, [selectRow]);
+  const getRowClass = useCallback((params: RowClassParams<TreeViewRow<T>>) => params.data ? [
+    params.data.__TREE_STATE !== 'NORMAL' ? `grid-${params.data.__TREE_STATE.toLowerCase()}-row` : '',
+    selectedId === params.data.__GRID_ROW_ID ? 'basekit-current-row tree-grid-selected-row' : '',
+  ].filter(Boolean).join(' ') : '', [selectedId]);
 
   const optionsFor = useCallback((column: TreeDataGridColumn<T>, row: TreeViewRow<T>): TreeDataGridOption[] => {
     if (column.getOptions) return column.getOptions(rowValue(row));
@@ -290,10 +305,8 @@ export default function TreeDataGrid<T extends Record<string, unknown>>({
     </div>
     <div className="tree-grid-table">
       <div className="basekit-ag-grid tree-grid-ag-grid"><AgGridReact<TreeViewRow<T>>
-        modules={[AllCommunityModule]} theme={gridTheme} rowData={gridRows} columnDefs={columnDefs} defaultColDef={{ resizable: true }} getRowId={(params) => params.data.__GRID_ROW_ID}
-        postSortRows={(params) => params.nodes.sort((left, right) => (left.data?.__TREE_ORDER ?? 0) - (right.data?.__TREE_ORDER ?? 0))}
-        onGridReady={(event) => { apiRef.current = event.api; }} onRowClicked={(event) => event.data && selectRow(event.data)}
-        getRowClass={(params) => params.data ? [params.data.__TREE_STATE !== 'NORMAL' ? `grid-${params.data.__TREE_STATE.toLowerCase()}-row` : '', selectedId === params.data.__GRID_ROW_ID ? 'basekit-current-row tree-grid-selected-row' : ''].filter(Boolean).join(' ') : ''}
+        modules={gridModules} theme={gridTheme} rowData={gridRows} columnDefs={columnDefs} defaultColDef={defaultTreeColDef} getRowId={getTreeRowId}
+        postSortRows={restoreTreeOrder} onGridReady={onGridReady} onRowClicked={onRowClicked} getRowClass={getRowClass}
         rowHeight={32} headerHeight={34} suppressCellFocus={false} suppressRowClickSelection
         overlayNoRowsTemplate={`<span>${emptyMessage}</span>`}
       /></div>

@@ -16,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.test.context.ActiveProfiles("test")
 @WebMvcTest(StandardDesignLlmController.class)
+// Preserve this controller-only contract; user-account security has full-context integration tests.
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(addFilters = false)
 class StandardDesignLlmControllerTest {
     @Autowired private MockMvc mockMvc;
     @MockitoBean private DesignLlmClient llmClient;

@@ -18,7 +18,7 @@
     "routePath": "/system/users",
     "dataScope": "COMPANY",
     "modifyScope": "ROLE",
-    "actionCodes": ["SEARCH", "CREATE", "UPDATE", "DELETE", "MANUAL_VIEW", "MANUAL_GENERATE", "MANUAL_EDIT"],
+      "actionCodes": ["SEARCH", "CREATE", "UPDATE", "DELETE", "PASSWORD_RESET", "ACCOUNT_UNLOCK", "FORCE_LOGOUT", "MANUAL_VIEW", "MANUAL_GENERATE", "MANUAL_EDIT"],
     "useYn": "Y"
   },
   {

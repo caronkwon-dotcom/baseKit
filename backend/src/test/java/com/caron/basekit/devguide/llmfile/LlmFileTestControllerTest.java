@@ -20,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @org.springframework.test.context.ActiveProfiles("test")
 @WebMvcTest(LlmFileTestController.class)
+// Controller-only slice. Account security is exercised with the real chain in UserAccountIntegrationTest.
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc(addFilters = false)
 @Import(LlmFileStore.class)
 class LlmFileTestControllerTest {
     @Autowired private MockMvc mockMvc;
