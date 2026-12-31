@@ -1,4 +1,5 @@
 import type { BaseEntity, UseYn } from '../types/common';
+import { accountRequest } from './accountApi';
 
 export interface Role extends BaseEntity {
   ROLE_ID: string;
@@ -42,26 +43,8 @@ export interface RolePermissionSave {
   BUTTON_GROUPS: RoleButtonGroupPermission[];
 }
 
-interface ApiResponse<T> {
-  SUCCESS: boolean;
-  DATA: T;
-}
-
-interface ErrorResponse {
-  MESSAGE?: string;
-  FIELD_ERRORS?: Array<{ FIELD_NAME: string; MESSAGE: string }>;
-}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/core/roles${path}`, init);
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({})) as ErrorResponse;
-    const fieldMessage = error.FIELD_ERRORS?.map((field) => `${field.FIELD_NAME}: ${field.MESSAGE}`).join(', ');
-    throw new Error(fieldMessage || error.MESSAGE || 'Role 요청을 처리하지 못했습니다.');
-  }
-  if (response.status === 204) return undefined as T;
-  const payload = await response.json() as ApiResponse<T>;
-  return payload.DATA;
+function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return accountRequest<T>(`/api/core/roles${path}`, init);
 }
 
 function queryString(values: Record<string, string>) {

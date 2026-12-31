@@ -31,6 +31,6 @@ class DocumentNumberMigrationTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM BSYPROG WHERE PROGRAM_KEY='DOC_NUMBER_MGMT'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM BSYMENU WHERE MENU_KEY='SYS.DOC_NUMBER'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME LIKE 'BKDOCSEQ_%'", Integer.class)).isEqualTo(3);
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("32");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("33");
     }
 }

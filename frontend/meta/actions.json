@@ -1,4 +1,7 @@
 [
+  { "actionCode": "PASSWORD_RESET", "actionName": "비밀번호 초기화", "auditYn": "Y" },
+  { "actionCode": "ACCOUNT_UNLOCK", "actionName": "잠금 해제", "auditYn": "Y" },
+  { "actionCode": "FORCE_LOGOUT", "actionName": "강제 로그아웃", "auditYn": "Y" },
   { "actionCode": "SEARCH", "actionName": "조회", "auditYn": "N" },
   { "actionCode": "RESET", "actionName": "초기화", "auditYn": "N" },
   { "actionCode": "CREATE", "actionName": "신규", "auditYn": "Y" },

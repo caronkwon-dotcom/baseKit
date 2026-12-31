@@ -34,6 +34,8 @@ export interface ProgramDataGridProps<T> {
   renderTable?: (props: DataTableProps<T>) => ReactNode;
   programKey: ProgramKey;
   roleCode: string;
+  /** Trusted runtime permission supplied by the owning screen; static metadata remains the default. */
+  actionPermission?: (actionCode: ActionCode) => boolean;
   title?: string;
   metrics?: GridMetric[];
   actionHandlers?: GridActionHandlers<T>;
@@ -57,6 +59,7 @@ export interface ProgramDataGridProps<T> {
 export default function ProgramDataGrid<T>({
   programKey,
   roleCode,
+  actionPermission,
   title,
   metrics = [],
   actionHandlers = {},
@@ -89,7 +92,7 @@ export default function ProgramDataGrid<T>({
   const menuName = metadataRepository.getMenuNameByProgram(programKey);
   const resolvedTitle = title ?? `${menuName ?? program.programName} 목록`;
   const canUseAction = (actionCode: ActionCode) =>
-    canUseGridAction(actionCode, program.actionCodes, (code) => hasAction(roleCode, programKey, code));
+    canUseGridAction(actionCode, program.actionCodes, (code) => actionPermission ? actionPermission(code) : hasAction(roleCode, programKey, code));
   const visibleActions = GRID_ACTION_CODES
       .filter((actionCode) => !enabledActions || enabledActions.includes(actionCode))
       .filter(canUseAction);
