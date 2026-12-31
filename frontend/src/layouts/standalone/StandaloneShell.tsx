@@ -9,6 +9,7 @@ import { ProjectContextDialog } from '../../modules/standard-design/ui/component
 import { listMenuExecutionSettings, type MenuExecutionSetting } from '../../services/menuExecutionApi';
 import './standalone.css';
 import { ManualProvider } from '../../features/manuals/ManualProvider';
+import AccountControls from '../../features/auth/AccountControls';
 
 function programs(node: MenuNode): string[] {
   return [...(node.programKey ? [node.programKey] : []), ...node.children.flatMap(programs)];
@@ -56,7 +57,7 @@ export default function StandaloneShell() {
   if (sidebarMenus.status === 'error') return <main role="alert">Could not load standalone menu. {sidebarMenus.errorMessage}</main>;
   if (!root || !keys.includes(programKey) || parts.length !== 4) return <main role="alert">등록되지 않은 독립 창 주소입니다.</main>;
   return <div className={`standalone-shell standalone-shell--${designType.toLowerCase()}`}>
-    <header className="standalone-shell__header"><strong>{root.menuName}</strong><span>{program.programName}</span></header>
+    <header className="standalone-shell__header"><strong>{root.menuName}</strong><span>{program.programName}</span><AccountControls /></header>
     {sidebarMenus.invalidProgramMenus.length > 0 && <p role="status">{sidebarMenus.invalidProgramMenus.length} menu(s) have invalid Program links.</p>}
     <nav className="standalone-shell__navigation" aria-label="모듈 메뉴">{keys.map(key => <button key={key} aria-current={key === programKey ? 'page' : undefined} onClick={() => open(key)}>{programByKey[key].programName}</button>)}</nav>
     {contextMissing ? <main className="standalone-shell__content"><p>이 화면을 사용하려면 프로젝트를 선택하세요.</p><button onClick={() => setProjectDialog(true)}>프로젝트 선택</button></main>

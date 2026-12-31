@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { MenuNode, ProgramKey } from '../types/adminShell';
 import ThemeSkinPicker from './ThemeSkinPicker';
+import AccountControls from '../features/auth/AccountControls';
 
 interface HeaderProps {
   topMenus: MenuNode[];
@@ -56,7 +57,7 @@ export default function Header({ topMenus, activeTopMenuKey, sidebarOpen, onSele
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
         {notificationCount > 0 ? <span>{notificationCount > 99 ? '99+' : notificationCount}</span> : null}
       </button>
-      <div className="user-area"><span>PM 검수</span><strong>admin</strong></div>
+      <AccountControls />
     </header>
   );
 }
